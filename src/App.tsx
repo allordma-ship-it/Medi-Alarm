@@ -1,0 +1,550 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import type { Medication, DoseLog, UserProfile } from './types/medication';
+import { 
+  getStoredMedications, 
+  saveStoredMedications, 
+  getStoredDoseLogs, 
+  saveStoredDoseLogs,
+  getStoredUserProfile,
+  saveStoredUserProfile
+} from './services/storage';
+import { initAuth } from './services/auth';
+import { soundService } from './services/sound';
+import { applyTheme } from './services/theme';
+import { checkInteractions, checkOverdose } from './services/drugInteractions';
+import { TopHeader } from './components/TopHeader';
+import { BottomNav, type MainTab } from './components/BottomNav';
+import { TodaySchedule } from './components/TodaySchedule';
+import { HistoryTracker } from './components/HistoryTracker';
+import { SafetyAndInteractionsView } from './components/SafetyAndInteractionsView';
+import { MedicationList } from './components/MedicationList';
+import { AddEditMedicationPage } from './components/AddEditMedicationPage';
+import { AccountProfileView } from './components/AccountProfileView';
+import { GoogleDriveModal } from './components/GoogleDriveModal';
+import { ConfirmModal } from './components/ConfirmModal';
+import { ImagePreviewModal } from './components/ImagePreviewModal';
+import { FullScreenAlarmModal } from './components/FullScreenAlarmModal';
+import { SmartLowStockModal } from './components/SmartLowStockModal';
+
+export default function App() {
+  const [medications, setMedications] = useState<Medication[]>([]);
+  const [doseLogs, setDoseLogs] = useState<DoseLog[]>([]);
+  const [userProfile, setUserProfile] = useState<UserProfile>(getStoredUserProfile());
+  const [activeTab, setActiveTab] = useState<MainTab>('today');
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [isDriveConnected, setIsDriveConnected] = useState(false);
+
+  // Full page Add/Edit medication state (Full page, not a popup/bubble)
+  const [isMedicationPageOpen, setIsMedicationPageOpen] = useState(false);
+  const [editingMedication, setEditingMedication] = useState<Medication | null>(null);
+
+  // Modals
+  const [isDriveModalOpen, setIsDriveModalOpen] = useState(false);
+  const [deleteConfirmMedId, setDeleteConfirmMedId] = useState<string | null>(null);
+  const [isImagePreviewOpen, setIsImagePreviewOpen] = useState(false);
+  const [previewImageUrl, setPreviewImageUrl] = useState<string | undefined>(undefined);
+  const [smartLowStockAlert, setSmartLowStockAlert] = useState<{ medication: Medication; remainingDoses: number } | null>(null);
+
+  // Full-screen mobile alarm state
+  const [alarmDose, setAlarmDose] = useState<{ medication: Medication; scheduledTime: string } | null>(null);
+  const [snoozeToast, setSnoozeToast] = useState<{ message: string } | null>(null);
+  const lastAlarmFiredTimeRef = useRef<string>('');
+
+  // Initial load
+  useEffect(() => {
+    const loadedMeds = getStoredMedications();
+    const loadedLogs = getStoredDoseLogs();
+    const loadedProfile = getStoredUserProfile();
+    setMedications(loadedMeds);
+    setDoseLogs(loadedLogs);
+    setUserProfile(loadedProfile);
+    applyTheme(loadedProfile.theme || 'light');
+
+    // Auth listener for Drive connection indicator
+    const unsubscribe = initAuth(
+      () => setIsDriveConnected(true),
+      () => setIsDriveConnected(false)
+    );
+
+    // Request notification permission if available
+    if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+
+    return () => unsubscribe();
+  }, []);
+
+  // Monitor for due doses to trigger FullScreenAlarmModal automatically
+  useEffect(() => {
+    const checkAlarms = () => {
+      const now = new Date();
+      const currentHHmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      const todayStr = now.toISOString().split('T')[0];
+
+      // Avoid triggering multiple times in the same minute
+      if (lastAlarmFiredTimeRef.current === currentHHmm) return;
+
+      for (const med of medications) {
+        if (med.times.includes(currentHHmm)) {
+          const isAlreadyHandled = doseLogs.some(
+            l => l.medicationId === med.id && l.scheduledDate === todayStr && l.scheduledTime === currentHHmm
+          );
+
+          if (!isAlreadyHandled) {
+            lastAlarmFiredTimeRef.current = currentHHmm;
+            setAlarmDose({
+              medication: med,
+              scheduledTime: currentHHmm,
+            });
+            break;
+          }
+        }
+      }
+    };
+
+    const interval = setInterval(checkAlarms, 10000); // check every 10 seconds
+    return () => clearInterval(interval);
+  }, [medications, doseLogs]);
+
+  // Save medications on change
+  useEffect(() => {
+    if (medications.length > 0) {
+      saveStoredMedications(medications);
+    }
+  }, [medications]);
+
+  // Save logs on change
+  useEffect(() => {
+    if (doseLogs.length > 0) {
+      saveStoredDoseLogs(doseLogs);
+    }
+  }, [doseLogs]);
+
+  // Toggle sound
+  const handleToggleSound = () => {
+    const next = !soundEnabled;
+    setSoundEnabled(next);
+    soundService.enabled = next;
+    if (next) {
+      soundService.playRingtone(userProfile.ringtone || 'gentle');
+    }
+  };
+
+  // Calculate pending doses for today
+  const pendingDosesCount = useMemo(() => {
+    const todayStr = new Date().toISOString().split('T')[0];
+    let count = 0;
+    for (const med of medications) {
+      for (const time of med.times) {
+        const isLogged = doseLogs.some(
+          l => l.medicationId === med.id && l.scheduledDate === todayStr && l.scheduledTime === time
+        );
+        if (!isLogged) count++;
+      }
+    }
+    return count;
+  }, [medications, doseLogs]);
+
+  // Safety alerts count
+  const safetyAlertsCount = useMemo(() => {
+    const interactions = checkInteractions(medications);
+    const overdoses = checkOverdose(medications);
+    return interactions.length + overdoses.length;
+  }, [medications]);
+
+  // Handlers for doses
+  const handleTakeDose = (medicationId: string, scheduledTime: string, notes?: string) => {
+    const med = medications.find(m => m.id === medicationId);
+    if (!med) return;
+
+    const todayStr = new Date().toISOString().split('T')[0];
+    const newLog: DoseLog = {
+      id: `log-${Date.now()}`,
+      medicationId,
+      medicationName: med.name,
+      scheduledDate: todayStr,
+      scheduledTime,
+      takenAt: new Date().toISOString(),
+      status: 'taken',
+      dosageTaken: `${med.strengthAmount} ${med.strengthUnit} (${med.doseCount} وحدة)`,
+      notes,
+    };
+
+    const updatedLogs = [newLog, ...doseLogs];
+    setDoseLogs(updatedLogs);
+    saveStoredDoseLogs(updatedLogs);
+
+    // Decrement stock count
+    const updatedMeds = medications.map(m => {
+      if (m.id === medicationId) {
+        return {
+          ...m,
+          stock: Math.max(0, m.stock - m.doseCount),
+        };
+      }
+      return m;
+    });
+    setMedications(updatedMeds);
+    saveStoredMedications(updatedMeds);
+
+    // If remaining doses in stock < 3, trigger smart reminder
+    const newStock = Math.max(0, med.stock - med.doseCount);
+    const doseCount = med.doseCount || 1;
+    const remainingDoses = Math.floor(newStock / doseCount);
+
+    if (remainingDoses < 3) {
+      soundService.playWarningSound();
+
+      if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
+        try {
+          new Notification('تنبيه ذكي: اقتراب نفاد المخزون ⚠️', {
+            body: `يتبقى أقل من 3 جرعات فقط (${remainingDoses <= 0 ? 'نفد المخزون' : remainingDoses === 1 ? 'جرعة واحدة فقط' : 'جرعتان فقط'}) من دواء "${med.name}". احرص على طلب عبوة جديدة الآن لتفادي انقطاع العلاج.`,
+            icon: '/favicon.ico',
+          });
+        } catch (e) {
+          console.warn('Notification error:', e);
+        }
+      }
+
+      setSmartLowStockAlert({
+        medication: { ...med, stock: newStock },
+        remainingDoses,
+      });
+    }
+  };
+
+  const handleSkipDose = (medicationId: string, scheduledTime: string, reason: string) => {
+    const med = medications.find(m => m.id === medicationId);
+    if (!med) return;
+
+    const todayStr = new Date().toISOString().split('T')[0];
+    const newLog: DoseLog = {
+      id: `log-${Date.now()}`,
+      medicationId,
+      medicationName: med.name,
+      scheduledDate: todayStr,
+      scheduledTime,
+      status: 'skipped',
+      dosageTaken: `${med.strengthAmount} ${med.strengthUnit}`,
+      skippedReason: reason,
+    };
+
+    const updatedLogs = [newLog, ...doseLogs];
+    setDoseLogs(updatedLogs);
+    saveStoredDoseLogs(updatedLogs);
+  };
+
+  const handleUndoDose = (logId: string) => {
+    const logToUndo = doseLogs.find(l => l.id === logId);
+    if (!logToUndo) return;
+
+    // If it was taken, restore the medicine stock
+    if (logToUndo.status === 'taken') {
+      const med = medications.find(m => m.id === logToUndo.medicationId);
+      if (med) {
+        const updatedMeds = medications.map(m =>
+          m.id === med.id ? { ...m, stock: m.stock + m.doseCount } : m
+        );
+        setMedications(updatedMeds);
+        saveStoredMedications(updatedMeds);
+      }
+    }
+
+    const updatedLogs = doseLogs.filter(l => l.id !== logId);
+    setDoseLogs(updatedLogs);
+    saveStoredDoseLogs(updatedLogs);
+  };
+
+  const handleDeleteLog = (logId: string) => {
+    const updatedLogs = doseLogs.filter(l => l.id !== logId);
+    setDoseLogs(updatedLogs);
+    saveStoredDoseLogs(updatedLogs);
+  };
+
+  // Alarm action handlers
+  const handleAlarmTake = (medId: string, time: string) => {
+    handleTakeDose(medId, time);
+    setAlarmDose(null);
+  };
+
+  const handleAlarmSnooze = (medId: string, time: string, minutes: number = 10) => {
+    setAlarmDose(null);
+    const med = medications.find(m => m.id === medId);
+    setSnoozeToast({
+      message: `تم تأجيل تنبيه "${med?.name || 'الدواء'}" لمدة ${minutes} دقائق بنجاح.`,
+    });
+    setTimeout(() => {
+      setSnoozeToast(null);
+    }, 4500);
+
+    // Reschedule reminder after the chosen minutes
+    setTimeout(() => {
+      const currentMed = medications.find(m => m.id === medId);
+      if (currentMed) {
+        setAlarmDose({ medication: currentMed, scheduledTime: time });
+      }
+    }, minutes * 60 * 1000);
+  };
+
+  const handleAlarmMute = () => {
+    setAlarmDose(null);
+  };
+
+  const handleTestFullScreenAlarm = () => {
+    const med = medications[0] || {
+      id: 'demo-med',
+      name: 'أوجمنتين Augmentin',
+      genericName: 'Amoxicillin + Clavulanic Acid',
+      form: 'tablet',
+      strengthAmount: 1000,
+      strengthUnit: 'ملغ',
+      doseCount: 1,
+      times: ['08:00', '20:00'],
+      instructions: 'after_meal',
+      stock: 14,
+      notes: 'تناول القرص بعد وجبة الطعام مباشرة مع كوب كامل من الماء',
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    setAlarmDose({
+      medication: med,
+      scheduledTime: med.times[0] || '08:00',
+    });
+  };
+
+  // Handlers for medication CRUD (Full Page)
+  const handleOpenAddMedication = () => {
+    setEditingMedication(null);
+    setIsMedicationPageOpen(true);
+  };
+
+  const handleOpenEditMedication = (med: Medication) => {
+    setEditingMedication(med);
+    setIsMedicationPageOpen(true);
+  };
+
+  const handleSaveMedication = (med: Medication) => {
+    const exists = medications.some(m => m.id === med.id);
+    let updated: Medication[];
+    if (exists) {
+      updated = medications.map(m => (m.id === med.id ? med : m));
+    } else {
+      updated = [...medications, med];
+    }
+    setMedications(updated);
+    saveStoredMedications(updated);
+    setIsMedicationPageOpen(false);
+    setEditingMedication(null);
+  };
+
+  const handleRefillStock = (medId: string, amount: number) => {
+    const updated = medications.map(m =>
+      m.id === medId ? { ...m, stock: m.stock + amount } : m
+    );
+    setMedications(updated);
+    saveStoredMedications(updated);
+  };
+
+  const confirmDeleteMedication = () => {
+    if (!deleteConfirmMedId) return;
+    const updated = medications.filter(m => m.id !== deleteConfirmMedId);
+    setMedications(updated);
+    saveStoredMedications(updated);
+    setDeleteConfirmMedId(null);
+  };
+
+  // Handle Profile Save
+  const handleSaveProfile = (updatedProfile: UserProfile) => {
+    setUserProfile(updatedProfile);
+    saveStoredUserProfile(updatedProfile);
+    applyTheme(updatedProfile.theme || 'light');
+  };
+
+  // Open Image Preview only (not opening account)
+  const handleOpenImagePreview = (url?: string) => {
+    setPreviewImageUrl(url || userProfile.avatarUrl);
+    setIsImagePreviewOpen(true);
+  };
+
+  // Handle restore from Google Drive
+  const handleRestoreData = (newMeds: Medication[], newLogs: DoseLog[]) => {
+    setMedications(newMeds);
+    saveStoredMedications(newMeds);
+    setDoseLogs(newLogs);
+    saveStoredDoseLogs(newLogs);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-slate-100 flex flex-col font-['Cairo',sans-serif] selection:bg-teal-500 selection:text-white transition-colors duration-200">
+      {/* Top Snooze Notification Toast */}
+      {snoozeToast && (
+        <div className="fixed top-4 inset-x-4 z-50 max-w-md mx-auto p-4 rounded-2xl bg-amber-500 text-slate-950 font-bold shadow-2xl flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-4 duration-300 border border-amber-300">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xl">⏰</span>
+            <span className="text-xs sm:text-sm">{snoozeToast.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSnoozeToast(null)}
+            className="p-1 rounded-lg hover:bg-black/10 text-xs cursor-pointer font-bold"
+          >
+            إغلاق
+          </button>
+        </div>
+      )}
+
+      {/* Top Header shown on other tabs (hidden on today and account which have their own headers) */}
+      {activeTab !== 'today' && activeTab !== 'account' && (
+        <TopHeader
+          userProfile={userProfile}
+          soundEnabled={soundEnabled}
+          onToggleSound={handleToggleSound}
+          onOpenDriveModal={() => setIsDriveModalOpen(true)}
+          isDriveConnected={isDriveConnected}
+          onOpenImagePreview={() => handleOpenImagePreview(userProfile.avatarUrl)}
+          onOpenSettings={() => setActiveTab('account')}
+        />
+      )}
+
+      {/* Main Content Area: Protected by pb-safe-content against Android system button collision */}
+      <main className={`flex-1 w-full mx-auto pb-safe-content ${activeTab === 'today' && !isMedicationPageOpen ? '' : 'max-w-7xl px-4 sm:px-6 lg:px-8 py-3 sm:py-5'}`}>
+        {/* Full-Page Add/Edit Medication View */}
+        {isMedicationPageOpen ? (
+          <AddEditMedicationPage
+            onBack={() => {
+              setIsMedicationPageOpen(false);
+              setEditingMedication(null);
+            }}
+            onSave={handleSaveMedication}
+            existingMedication={editingMedication}
+            currentMedications={medications}
+          />
+        ) : (
+          <>
+            {activeTab === 'today' && (
+              <TodaySchedule
+                medications={medications}
+                doseLogs={doseLogs}
+                onTakeDose={handleTakeDose}
+                onSkipDose={handleSkipDose}
+                onUndoDose={handleUndoDose}
+                onGoToMedications={() => setActiveTab('medications')}
+                onRefillStock={handleRefillStock}
+                userProfile={userProfile}
+                soundEnabled={soundEnabled}
+                onToggleSound={handleToggleSound}
+                onOpenDriveModal={() => setIsDriveModalOpen(true)}
+                isDriveConnected={isDriveConnected}
+                onOpenImagePreview={() => handleOpenImagePreview(userProfile.avatarUrl)}
+                onOpenSettings={() => setActiveTab('account')}
+              />
+            )}
+
+            {activeTab === 'history' && (
+              <HistoryTracker
+                medications={medications}
+                doseLogs={doseLogs}
+                onDeleteLog={handleDeleteLog}
+              />
+            )}
+
+            {activeTab === 'safety' && (
+              <SafetyAndInteractionsView medications={medications} />
+            )}
+
+            {activeTab === 'medications' && (
+              <MedicationList
+                medications={medications}
+                onEditMedication={handleOpenEditMedication}
+                onDeleteMedication={medId => setDeleteConfirmMedId(medId)}
+                onRefillStock={handleRefillStock}
+                onOpenAddPage={handleOpenAddMedication}
+              />
+            )}
+
+            {activeTab === 'account' && (
+              <AccountProfileView
+                userProfile={userProfile}
+                onSaveProfile={handleSaveProfile}
+                onOpenDriveModal={() => setIsDriveModalOpen(true)}
+                isDriveConnected={isDriveConnected}
+                onOpenImagePreview={handleOpenImagePreview}
+                onExit={() => setActiveTab('today')}
+              />
+            )}
+          </>
+        )}
+      </main>
+
+      {/* Fixed Bottom Navigation Bar with 'حسابي' */}
+      <BottomNav
+        activeTab={activeTab}
+        onChangeTab={tab => {
+          setIsMedicationPageOpen(false);
+          setActiveTab(tab);
+        }}
+        pendingDosesCount={pendingDosesCount}
+        safetyAlertsCount={safetyAlertsCount}
+        medicationsCount={medications.length}
+        userProfile={userProfile}
+      />
+
+      {/* Full-Screen Mobile Alarm Modal */}
+      <FullScreenAlarmModal
+        isOpen={!!alarmDose}
+        medication={alarmDose?.medication || null}
+        scheduledTime={alarmDose?.scheduledTime || ''}
+        ringtone={userProfile.ringtone || 'gentle'}
+        onTake={handleAlarmTake}
+        onSnooze={handleAlarmSnooze}
+        onMute={handleAlarmMute}
+      />
+
+      {/* Profile Image Full Preview Modal (Only opens photo, not account) */}
+      <ImagePreviewModal
+        isOpen={isImagePreviewOpen}
+        onClose={() => setIsImagePreviewOpen(false)}
+        imageUrl={previewImageUrl}
+        userName={userProfile.name}
+      />
+
+      {/* Google Drive Sync Modal */}
+      <GoogleDriveModal
+        isOpen={isDriveModalOpen}
+        onClose={() => setIsDriveModalOpen(false)}
+        medications={medications}
+        doseLogs={doseLogs}
+        onRestoreData={handleRestoreData}
+      />
+
+      {/* Delete Medication Confirmation Modal */}
+      <ConfirmModal
+        isOpen={!!deleteConfirmMedId}
+        variant="danger"
+        title="تأكيد حذف الدواء"
+        description={`هل أنت متأكد من حذف الدواء "${medications.find(m => m.id === deleteConfirmMedId)?.name}" من جدولك؟ لن يتم حذف سجل الجرعات السابقة التي تناولتها.`}
+        confirmLabel="حذف الدواء"
+        cancelLabel="إلغاء"
+        onConfirm={confirmDeleteMedication}
+        onCancel={() => setDeleteConfirmMedId(null)}
+      />
+
+      {/* Smart Low-Stock Alert Modal (< 3 doses remaining) */}
+      <SmartLowStockModal
+        isOpen={!!smartLowStockAlert}
+        onClose={() => setSmartLowStockAlert(null)}
+        medication={smartLowStockAlert?.medication || null}
+        remainingDoses={smartLowStockAlert?.remainingDoses || 0}
+        onRefill={(medId, amount) => {
+          handleRefillStock(medId, amount);
+          setSmartLowStockAlert(null);
+        }}
+      />
+    </div>
+  );
+}

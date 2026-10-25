@@ -1,0 +1,232 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --sat: env(safe-area-inset-top, 0px);
+    --sab: env(safe-area-inset-bottom, 0px);
+    --sal: env(safe-area-inset-left, 0px);
+    --sar: env(safe-area-inset-right, 0px);
+    --capsule-mint: #58d1c2;
+    --capsule-green: #11827e;
+    --capsule-green-dark: #0d6865;
+  }
+
+  body {
+    font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    padding-top: env(safe-area-inset-top, 0px);
+  }
+
+  html.dark {
+    color-scheme: dark;
+  }
+
+  html.dark body {
+    background-color: #0b1120;
+    color: #f1f5f9;
+  }
+
+  /* Solid primary buttons matching the exact squircle green (#11827e) */
+  .bg-teal-600,
+  .bg-emerald-600 {
+    background-color: #11827e !important;
+    color: #ffffff !important;
+  }
+  .bg-teal-600:hover,
+  .bg-emerald-600:hover {
+    background-color: #0d6865 !important;
+  }
+
+  .text-teal-600,
+  .text-emerald-600 {
+    color: #11827e !important;
+  }
+
+  .text-teal-700,
+  .text-emerald-700 {
+    color: #0d6865 !important;
+  }
+
+  .bg-teal-50,
+  .bg-emerald-50 {
+    background-color: rgba(88, 209, 194, 0.12) !important;
+    color: #0d6865 !important;
+  }
+
+  /* Universal Dark Mode Surface & Text Overrides */
+  html.dark .bg-slate-50 {
+    background-color: #0b1120 !important;
+  }
+
+  html.dark .bg-white {
+    background-color: #111827 !important;
+    border-color: #1f2937 !important;
+    color: #f3f4f6;
+  }
+
+  html.dark .bg-slate-100 {
+    background-color: #1e293b !important;
+    color: #e2e8f0 !important;
+    border-color: #334155 !important;
+  }
+
+  /* Exact Capsule Mint (#58d1c2) & Green (#11827e) in dark mode */
+  html.dark .bg-teal-50,
+  html.dark .bg-emerald-50 {
+    background-color: rgba(88, 209, 194, 0.18) !important;
+    color: #58d1c2 !important;
+    border-color: rgba(88, 209, 194, 0.3) !important;
+  }
+
+  html.dark .bg-teal-100,
+  html.dark .bg-emerald-100 {
+    background-color: rgba(88, 209, 194, 0.25) !important;
+    color: #58d1c2 !important;
+  }
+
+  html.dark .text-teal-950,
+  html.dark .text-teal-900,
+  html.dark .text-teal-800,
+  html.dark .text-teal-700,
+  html.dark .text-teal-600,
+  html.dark .text-teal-400,
+  html.dark .text-teal-300,
+  html.dark .text-emerald-950,
+  html.dark .text-emerald-900,
+  html.dark .text-emerald-800,
+  html.dark .text-emerald-700,
+  html.dark .text-emerald-600,
+  html.dark .text-emerald-400,
+  html.dark .text-emerald-300 {
+    color: #58d1c2 !important;
+  }
+
+  html.dark .bg-amber-50 {
+    background-color: rgba(120, 53, 15, 0.28) !important;
+    color: #fbbf24 !important;
+    border-color: rgba(245, 158, 11, 0.35) !important;
+  }
+
+  html.dark .bg-amber-100 {
+    background-color: rgba(245, 158, 11, 0.22) !important;
+    color: #fde68a !important;
+  }
+
+  html.dark .text-amber-900,
+  html.dark .text-amber-800,
+  html.dark .text-amber-700 {
+    color: #fbbf24 !important;
+  }
+
+  html.dark .bg-red-50,
+  html.dark .bg-rose-50 {
+    background-color: rgba(127, 29, 29, 0.28) !important;
+    color: #f87171 !important;
+    border-color: rgba(239, 68, 68, 0.35) !important;
+  }
+
+  html.dark .bg-blue-50,
+  html.dark .bg-sky-50 {
+    background-color: rgba(12, 74, 110, 0.3) !important;
+    color: #38bdf8 !important;
+    border-color: rgba(56, 189, 248, 0.3) !important;
+  }
+
+  html.dark .bg-purple-50 {
+    background-color: rgba(88, 28, 135, 0.3) !important;
+    color: #c084fc !important;
+    border-color: rgba(168, 85, 247, 0.3) !important;
+  }
+
+  /* Text colors */
+  html.dark .text-slate-900,
+  html.dark .text-slate-800 {
+    color: #f9fafb !important;
+  }
+
+  html.dark .text-slate-700,
+  html.dark .text-slate-600 {
+    color: #d1d5db !important;
+  }
+
+  html.dark .text-slate-500 {
+    color: #9ca3af !important;
+  }
+
+  html.dark .text-slate-400 {
+    color: #6b7280 !important;
+  }
+
+  /* Borders */
+  html.dark .border-slate-100,
+  html.dark .border-slate-200 {
+    border-color: #1f2937 !important;
+  }
+
+  html.dark .border-slate-300 {
+    border-color: #374151 !important;
+  }
+
+  /* Inputs, selects, and textareas */
+  html.dark input,
+  html.dark select,
+  html.dark textarea {
+    background-color: #1f2937 !important;
+    border-color: #374151 !important;
+    color: #f9fafb !important;
+  }
+
+  html.dark input::placeholder,
+  html.dark textarea::placeholder {
+    color: #6b7280 !important;
+  }
+
+  /* Solid primary button in dark mode matching exact squircle green */
+  html.dark .bg-teal-600,
+  html.dark .bg-emerald-600 {
+    background-color: #11827e !important;
+    color: #ffffff !important;
+  }
+  html.dark .bg-teal-600:hover,
+  html.dark .bg-emerald-600:hover {
+    background-color: #0d6865 !important;
+  }
+  html.dark .bg-red-600 {
+    background-color: #dc2626 !important;
+    color: #ffffff !important;
+  }
+}
+
+/* Android Safe Area Utilities */
+.pt-safe {
+  padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+}
+
+.pb-safe {
+  padding-bottom: max(0.85rem, env(safe-area-inset-bottom, 0px));
+}
+
+.pb-safe-content {
+  padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: #374151;
+}

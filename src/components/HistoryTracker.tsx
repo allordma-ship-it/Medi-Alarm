@@ -1,0 +1,496 @@
+import React, { useState, useMemo } from 'react';
+import { 
+  Calendar as CalendarIcon, 
+  CalendarCheck2,
+  Pill, 
+  CheckCircle2, 
+  XCircle, 
+  Clock, 
+  Filter, 
+  Download, 
+  TrendingUp, 
+  Award, 
+  Search,
+  Trash2,
+  FileSpreadsheet
+} from 'lucide-react';
+import type { Medication, DoseLog, DoseStatus } from '../types/medication';
+
+interface HistoryTrackerProps {
+  medications: Medication[];
+  doseLogs: DoseLog[];
+  onDeleteLog: (logId: string) => void;
+}
+
+export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
+  medications,
+  doseLogs,
+  onDeleteLog,
+}) => {
+  const [viewMode, setViewMode] = useState<'by_date' | 'by_medication' | 'overview'>('by_date');
+  const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [selectedMedId, setSelectedMedId] = useState<string>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | DoseStatus>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const isSelectedToday = selectedDate === new Date().toISOString().split('T')[0];
+
+  const selectedDateLabel = useMemo(() => {
+    if (isSelectedToday) return 'اليوم';
+    try {
+      const [y, m, d] = selectedDate.split('-').map(Number);
+      const dateObj = new Date(y, m - 1, d);
+      return dateObj.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+    } catch {
+      return selectedDate;
+    }
+  }, [selectedDate, isSelectedToday]);
+
+  // Filter logs by date
+  const logsByDate = useMemo(() => {
+    return doseLogs.filter(log => {
+      const matchDate = log.scheduledDate === selectedDate;
+      const matchStatus = statusFilter === 'all' || log.status === statusFilter;
+      const matchSearch = !searchQuery || log.medicationName.toLowerCase().includes(searchQuery.toLowerCase());
+      return matchDate && matchStatus && matchSearch;
+    }).sort((a, b) => (b.takenAt || b.scheduledTime).localeCompare(a.takenAt || a.scheduledTime));
+  }, [doseLogs, selectedDate, statusFilter, searchQuery]);
+
+  // Filter logs by medication
+  const logsByMedication = useMemo(() => {
+    return doseLogs.filter(log => {
+      const matchMed = selectedMedId === 'all' || log.medicationId === selectedMedId;
+      const matchStatus = statusFilter === 'all' || log.status === statusFilter;
+      return matchMed && matchStatus;
+    }).sort((a, b) => (b.takenAt || b.scheduledDate).localeCompare(a.takenAt || a.scheduledDate));
+  }, [doseLogs, selectedMedId, statusFilter]);
+
+  // Overall Statistics
+  const stats = useMemo(() => {
+    const total = doseLogs.length;
+    const taken = doseLogs.filter(l => l.status === 'taken').length;
+    const skipped = doseLogs.filter(l => l.status === 'skipped').length;
+    const rate = total > 0 ? Math.round((taken / total) * 100) : 100;
+
+    let streak = 0;
+    for (let i = 0; i < 30; i++) {
+      const checkDate = new Date(Date.now() - i * 86400000).toISOString().split('T')[0];
+      const dayLogs = doseLogs.filter(l => l.scheduledDate === checkDate);
+      if (dayLogs.length === 0 && i > 0) break;
+      const anyMissed = dayLogs.some(l => l.status === 'missed');
+      if (!anyMissed && dayLogs.length > 0) {
+        streak++;
+      } else if (i > 0) {
+        break;
+      }
+    }
+
+    return { total, taken, skipped, rate, streak };
+  }, [doseLogs]);
+
+  // Format time display
+  const formatTime = (isoOrTime?: string) => {
+    if (!isoOrTime) return '-';
+    if (isoOrTime.includes('T')) {
+      const d = new Date(isoOrTime);
+      let h = d.getHours();
+      const m = String(d.getMinutes()).padStart(2, '0');
+      const suffix = h >= 12 ? 'م' : 'ص';
+      if (h === 0) h = 12;
+      else if (h > 12) h -= 12;
+      return `${String(h).padStart(2, '0')}:${m} ${suffix}`;
+    }
+    // HH:mm
+    const [hStr, mStr] = isoOrTime.split(':');
+    let h = parseInt(hStr, 10);
+    const suffix = h >= 12 ? 'م' : 'ص';
+    if (h === 0) h = 12;
+    else if (h > 12) h -= 12;
+    return `${String(h).padStart(2, '0')}:${mStr} ${suffix}`;
+  };
+
+  // Export logs to CSV
+  const handleExportCSV = () => {
+    if (doseLogs.length === 0) return;
+    const headers = 'اسم الدواء,تاريخ الجرعة,الموعد المجدول,وقت التناول الفعلي,الحالة,الجرعة,ملاحظات\n';
+    const rows = doseLogs.map(l => {
+      const statusText = l.status === 'taken' ? 'تم التناول' : l.status === 'skipped' ? 'تم التخطي' : 'فائتة';
+      const actualTime = l.takenAt ? new Date(l.takenAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '-';
+      const notesClean = (l.notes || l.skippedReason || '').replace(/,/g, ' - ');
+      return `"${l.medicationName}","${l.scheduledDate}","${l.scheduledTime}","${actualTime}","${statusText}","${l.dosageTaken}","${notesClean}"`;
+    }).join('\n');
+
+    const blob = new Blob(['\uFEFF' + headers + rows], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `سجل_جرعات_الأدوية_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  return (
+    <div className="space-y-6 pb-safe-content">
+      {/* Top Header & Mode Switcher */}
+      <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors">
+        <div>
+          <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+            <Clock className="w-6 h-6 text-teal-600 dark:text-teal-400" />
+            <span>سجل الجرعات المتناولة</span>
+          </h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
+            سجل دقيق ومختصر لجميع الأدوية التي تم تناولها مع وقت أخذها
+          </p>
+        </div>
+
+        {/* View Mode Tabs */}
+        <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl shrink-0 transition-colors">
+          <button
+            type="button"
+            onClick={() => setViewMode('by_date')}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              viewMode === 'by_date'
+                ? 'bg-white dark:bg-slate-900 text-teal-900 dark:text-teal-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <CalendarIcon className="w-4 h-4" />
+            <span>حسب التاريخ</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setViewMode('by_medication')}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              viewMode === 'by_medication'
+                ? 'bg-white dark:bg-slate-900 text-teal-900 dark:text-teal-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <Pill className="w-4 h-4" />
+            <span>حسب الدواء</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setViewMode('overview')}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              viewMode === 'overview'
+                ? 'bg-white dark:bg-slate-900 text-teal-900 dark:text-teal-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <TrendingUp className="w-4 h-4" />
+            <span>الإحصائيات والتقرير</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Tab 1: BY DATE */}
+      {viewMode === 'by_date' && (
+        <div className="space-y-4">
+          {/* Simplified Date Header: Date Picker + Today Icon Button + Status Filter */}
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs transition-colors">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+              {/* Date selection & Today icon */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl">
+                  <CalendarIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <span className="text-xs font-bold text-slate-700 dark:text-slate-300">التاريخ:</span>
+                  <input
+                    type="date"
+                    value={selectedDate}
+                    onChange={e => setSelectedDate(e.target.value)}
+                    className="bg-transparent text-xs font-mono font-bold text-emerald-900 dark:text-emerald-300 focus:outline-none cursor-pointer"
+                  />
+                </div>
+
+                {/* زر أيقونة اليوم بجانب التاريخ مباشرة */}
+                <button
+                  type="button"
+                  onClick={() => setSelectedDate(new Date().toISOString().split('T')[0])}
+                  className={`flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
+                    isSelectedToday
+                      ? 'bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-500/20'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/40 hover:text-emerald-700 dark:hover:text-emerald-300 border border-slate-200 dark:border-slate-700'
+                  }`}
+                  title="الرجوع إلى تاريخ اليوم"
+                >
+                  <CalendarCheck2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
+                  <span>اليوم</span>
+                </button>
+
+                {/* عرض اسم اليوم في حال اختيار تاريخ آخر */}
+                {!isSelectedToday && (
+                  <span className="text-xs font-semibold text-slate-600 dark:text-slate-300 bg-slate-100 dark:bg-slate-800 px-3 py-1.5 rounded-xl border border-slate-200/60 dark:border-slate-700">
+                    {selectedDateLabel}
+                  </span>
+                )}
+              </div>
+
+              {/* Status Filter */}
+              <div className="flex items-center gap-1.5">
+                <Filter className="w-3.5 h-3.5 text-slate-400" />
+                {(['all', 'taken', 'skipped'] as const).map(f => (
+                  <button
+                    key={f}
+                    onClick={() => setStatusFilter(f)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                      statusFilter === f
+                        ? 'bg-emerald-600 text-white shadow-xs'
+                        : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
+                    }`}
+                  >
+                    {f === 'all' ? 'الكل' : f === 'taken' ? 'تم التناول' : 'المتخطية'}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Clean Single-Line Logs List: Name + Time Taken */}
+          {logsByDate.length === 0 ? (
+            <div className="bg-white dark:bg-slate-900 rounded-3xl p-10 text-center border border-slate-200/80 dark:border-slate-800 shadow-xs transition-colors">
+              <div className="w-14 h-14 bg-slate-100 dark:bg-slate-800 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3">
+                <CalendarIcon className="w-7 h-7" />
+              </div>
+              <h4 className="font-bold text-slate-700 dark:text-slate-200 text-base mb-1">
+                لا توجد سجلات جرعات لهذا اليوم
+              </h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400 max-w-sm mx-auto">
+                عند تناول أي جرعة من جدول اليوم ستظهر هنا بسطر واحد مرتب.
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {logsByDate.map(log => {
+                const isTaken = log.status === 'taken';
+
+                return (
+                  <div
+                    key={log.id}
+                    className="flex items-center justify-between p-3.5 sm:px-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all gap-3"
+                  >
+                    {/* الجانب الأيمن: اسم الدواء وتركيز الجرعة */}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                          isTaken ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400' : 'bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400'
+                        }`}
+                      >
+                        <Pill className="w-4 h-4" />
+                      </div>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-bold text-slate-900 dark:text-white text-sm truncate">
+                          {log.medicationName}
+                        </span>
+                        <span className="text-xs text-slate-400 dark:text-slate-500 font-mono hidden sm:inline shrink-0">
+                          ({log.dosageTaken})
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* الجانب الأيسر: وقت الأخذ الفعلي وشارة الحالة والزر */}
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                      {isTaken ? (
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <span>أُخذت: {formatTime(log.takenAt || log.scheduledTime)}</span>
+                        </div>
+                      ) : (
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                          <XCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                          <span>تخطي: {formatTime(log.scheduledTime)}</span>
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => onDeleteLog(log.id)}
+                        className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer"
+                        title="حذف هذا السطر"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab 2: BY MEDICATION */}
+      {viewMode === 'by_medication' && (
+        <div className="space-y-4">
+          {/* Medication Selector Bar */}
+          <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3 transition-colors">
+            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">
+              اختر الدواء لعرض تاريخ جرعاته:
+            </label>
+            <div className="flex items-center gap-2 overflow-x-auto pb-1">
+              <button
+                type="button"
+                onClick={() => setSelectedMedId('all')}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  selectedMedId === 'all'
+                    ? 'bg-emerald-600 text-white shadow-xs'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-750'
+                }`}
+              >
+                جميع الأدوية
+              </button>
+              {medications.map(med => (
+                <button
+                  key={med.id}
+                  type="button"
+                  onClick={() => setSelectedMedId(med.id)}
+                  className={`px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
+                    selectedMedId === med.id
+                      ? 'bg-emerald-600 text-white shadow-xs'
+                      : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-750'
+                  }`}
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-full inline-block"
+                    style={{ backgroundColor: med.color || '#059669' }}
+                  />
+                  <span>{med.name}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Clean Single-Line Logs List for Selected Medication */}
+          {logsByMedication.length === 0 ? (
+            <div className="bg-white dark:bg-slate-900 rounded-3xl p-10 text-center border border-slate-200/80 dark:border-slate-800 shadow-xs transition-colors">
+              <p className="text-sm text-slate-500 dark:text-slate-400">لا يوجد سجل تاريخي لهذا الدواء حتى الآن.</p>
+            </div>
+          ) : (
+            <div className="space-y-2">
+              {logsByMedication.map(log => {
+                const isTaken = log.status === 'taken';
+
+                return (
+                  <div
+                    key={log.id}
+                    className="flex items-center justify-between p-3.5 sm:px-5 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-xs hover:border-slate-300 dark:hover:border-slate-700 transition-all gap-3"
+                  >
+                    {/* الجانب الأيمن: اسم الدواء والتاريخ */}
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div
+                        className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 ${
+                          isTaken 
+                            ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400' 
+                            : 'bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400'
+                        }`}
+                      >
+                        <Pill className="w-4 h-4" />
+                      </div>
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="font-bold text-slate-900 dark:text-white text-sm truncate">
+                          {log.medicationName}
+                        </span>
+                        <span className="text-xs text-slate-500 dark:text-slate-400 font-mono shrink-0">
+                          • {log.scheduledDate}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* الجانب الأيسر: وقت الأخذ والشارة */}
+                    <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+                      {isTaken ? (
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                          <span>أُخذت: {formatTime(log.takenAt || log.scheduledTime)}</span>
+                        </div>
+                      ) : (
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800">
+                          <XCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                          <span>تخطي: {formatTime(log.scheduledTime)}</span>
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() => onDeleteLog(log.id)}
+                        className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer"
+                        title="حذف هذا السجل"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Tab 3: OVERVIEW & EXPORT */}
+      {viewMode === 'overview' && (
+        <div className="space-y-5">
+          {/* Stats Cards */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs text-center transition-colors">
+              <div className="w-10 h-10 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800/60 rounded-2xl flex items-center justify-center mx-auto mb-2">
+                <TrendingUp className="w-5 h-5" />
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">نسبة الالتزام العامة</p>
+              <p className="text-2xl font-black text-slate-900 dark:text-white font-sans">{stats.rate}%</p>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs text-center transition-colors">
+              <div className="w-10 h-10 bg-teal-50 dark:bg-teal-950/40 text-teal-600 dark:text-teal-400 border border-teal-100 dark:border-teal-800/60 rounded-2xl flex items-center justify-center mx-auto mb-2">
+                <Award className="w-5 h-5" />
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">سلسلة الالتزام (أيام)</p>
+              <p className="text-2xl font-black text-teal-600 dark:text-teal-400 font-sans">{stats.streak} يوم</p>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs text-center transition-colors">
+              <div className="w-10 h-10 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800/60 rounded-2xl flex items-center justify-center mx-auto mb-2">
+                <CheckCircle2 className="w-5 h-5" />
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">جرعات تم تناولها</p>
+              <p className="text-2xl font-black text-emerald-600 dark:text-emerald-400 font-sans">{stats.taken}</p>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs text-center transition-colors">
+              <div className="w-10 h-10 bg-amber-50 dark:bg-amber-950/40 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-800/60 rounded-2xl flex items-center justify-center mx-auto mb-2">
+                <XCircle className="w-5 h-5" />
+              </div>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">جرعات تم تخطيها</p>
+              <p className="text-2xl font-black text-amber-600 dark:text-amber-400 font-sans">{stats.skipped}</p>
+            </div>
+          </div>
+
+          {/* Export / Medical Report Card */}
+          <div className="bg-white dark:bg-slate-900 border border-teal-200/80 dark:border-slate-800 rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs transition-colors">
+            <div className="space-y-1 text-center sm:text-right">
+              <h3 className="font-bold text-slate-900 dark:text-white text-base flex items-center justify-center sm:justify-start gap-2">
+                <FileSpreadsheet className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+                <span>تصدير تقرير الجرعات للطبيب المعالج</span>
+              </h3>
+              <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md">
+                قم بتنزيل سجل الجرعات الدقيق بصيغة CSV لطباعته ومشاركته مع طبيبك أو الصيدلي في زيارتك القادمة.
+              </p>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleExportCSV}
+              disabled={doseLogs.length === 0}
+              className="flex items-center gap-2 px-5 py-3 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-2xl shadow-md shadow-teal-600/20 transition-all cursor-pointer disabled:opacity-50 shrink-0"
+            >
+              <Download className="w-4 h-4" />
+              <span>تحميل التقرير (CSV)</span>
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

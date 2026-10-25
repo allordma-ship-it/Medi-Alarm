@@ -1,0 +1,6 @@
+{
+  "name": "تذكير الدواء الذكي | MediRemind",
+  "description": "تطبيق متكامل للتذكير بمواعيد الأدوية، تتبع سجل الجرعات اليومية، فحص التفاعلات الدوائية والجرعات المفرطة، مع المزامنة السحابية عبر Google Drive.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
