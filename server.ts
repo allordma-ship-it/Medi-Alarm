@@ -10,6 +10,19 @@ async function start() {
   const app = express();
   app.use(express.json({ limit: '1mb' }));
 
+  // Allow the Android app (Capacitor WebView origin) to call the API
+  const NATIVE_ORIGINS = ['https://localhost', 'http://localhost', 'capacitor://localhost'];
+  app.use('/api', (req, res, next) => {
+    const origin = req.headers.origin;
+    if (origin && NATIVE_ORIGINS.includes(origin)) {
+      res.setHeader('Access-Control-Allow-Origin', origin);
+      res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    }
+    if (req.method === 'OPTIONS') return res.sendStatus(204);
+    next();
+  });
+
   // AI safety analysis — the Gemini key stays on the server
   app.post('/api/ai-safety', async (req, res) => {
     const apiKey = process.env.GEMINI_API_KEY;

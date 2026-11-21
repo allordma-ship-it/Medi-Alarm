@@ -13,7 +13,9 @@ import {
   getStoredUserProfile,
   saveStoredUserProfile
 } from './services/storage';
-import { initAuth } from './services/auth';
+import { initAuth, auth } from './services/auth';
+import { saveBackupToDrive } from './services/googleDrive';
+import { initNativeNotifications, syncNativeReminders } from './services/nativeNotifications';
 import { soundService } from './services/sound';
 import { applyTheme } from './services/theme';
 import { toLocalDateStr, isScheduledOn } from './utils/date';
@@ -123,6 +125,55 @@ export default function App() {
     const interval = setInterval(checkAlarms, 10000); // check every 10 seconds
     return () => clearInterval(interval);
   }, [medications, doseLogs]);
+
+  // Native (APK) reminders: ring even when the app is closed
+  const doseLogsRef = useRef<DoseLog[]>(doseLogs);
+  doseLogsRef.current = doseLogs;
+
+  useEffect(() => {
+    initNativeNotifications((medicationId, scheduledTime) => {
+      // User tapped a reminder notification: open the full-screen alarm for that dose
+      const med = medicationsRef.current.find(m => m.id === medicationId);
+      const todayStr = toLocalDateStr();
+      const handled = doseLogsRef.current.some(
+        l => l.medicationId === medicationId && l.scheduledDate === todayStr && l.scheduledTime === scheduledTime
+      );
+      if (med && !handled) {
+        firedAlarmKeysRef.current.add(`${todayStr}|${medicationId}|${scheduledTime}`);
+        setAlarmQueue(q => [...q, { medication: med, scheduledTime }]);
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    const t = setTimeout(() => syncNativeReminders(medications, doseLogs), 1500);
+    return () => clearTimeout(t);
+  }, [medications, doseLogs]);
+
+  // Automatic Google Drive backup while connected (debounced after every change)
+  const isFirstBackupRunRef = useRef(true);
+  useEffect(() => {
+    if (!isDriveConnected) {
+      isFirstBackupRunRef.current = true;
+      return;
+    }
+    if (isFirstBackupRunRef.current) {
+      // Don't overwrite the cloud copy right after connecting, before anything changed
+      isFirstBackupRunRef.current = false;
+      return;
+    }
+    const t = setTimeout(() => {
+      saveBackupToDrive({
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        app: 'MediRemind - Smart Medication Reminder',
+        userEmail: auth.currentUser?.email || undefined,
+        medications,
+        doseLogs,
+      }).catch(e => console.warn('Auto backup to Google Drive failed:', e));
+    }, 10000);
+    return () => clearTimeout(t);
+  }, [medications, doseLogs, isDriveConnected]);
 
   // Show queued alarms one after another (several medications can share the same time)
   useEffect(() => {

@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import type { Medication } from '../types/medication';
 
 export interface AISafetyReport {
@@ -21,7 +22,13 @@ export async function analyzeMedicationSafetyWithAI(medications: Medication[]): 
     throw new Error('لم يتم إدخال أدوية بعد.');
   }
 
-  const response = await fetch('/api/ai-safety', {
+  // In the APK there is no local server: VITE_API_BASE_URL must point to the deployed server.
+  const apiBase = ((import.meta as any).env?.VITE_API_BASE_URL || '').replace(/\/$/, '');
+  if (Capacitor.isNativePlatform() && !apiBase) {
+    throw new Error('الفحص الذكي غير متاح في هذه النسخة: لم يتم ضبط عنوان الخادم.');
+  }
+
+  const response = await fetch(`${apiBase}/api/ai-safety`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ medications }),
