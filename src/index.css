@@ -2,135 +2,219 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* ==========================================================================
+   Clinical high-contrast colour system (Notfallguru-style)
+   Semantic accents → Tailwind palettes, so every existing class follows:
+     teal / blue / sky   = Primary · next intake · actions      #1E88E5
+     emerald / green     = Taken · adherence OK · refilled      #00897B
+     amber / orange      = Warning · refill soon · HINWEIS      #FB8C00
+     red / rose          = Missed · danger · severe interaction #E53935
+   ========================================================================== */
+@theme {
+  /* Primary — Material Blue (600 = #1E88E5) */
+  --color-teal-50: #E3F2FD;  --color-teal-100: #BBDEFB; --color-teal-200: #90CAF9;
+  --color-teal-300: #64B5F6; --color-teal-400: #42A5F5; --color-teal-500: #2196F3;
+  --color-teal-600: #1E88E5; --color-teal-700: #1976D2; --color-teal-800: #1565C0;
+  --color-teal-900: #0D47A1; --color-teal-950: #0A2E66;
+  --color-blue-50: #E3F2FD;  --color-blue-100: #BBDEFB; --color-blue-200: #90CAF9;
+  --color-blue-300: #64B5F6; --color-blue-400: #42A5F5; --color-blue-500: #2196F3;
+  --color-blue-600: #1E88E5; --color-blue-700: #1976D2; --color-blue-800: #1565C0;
+  --color-blue-900: #0D47A1; --color-blue-950: #0A2E66;
+  --color-sky-50: #E3F2FD;   --color-sky-100: #BBDEFB;  --color-sky-200: #90CAF9;
+  --color-sky-300: #64B5F6;  --color-sky-400: #42A5F5;  --color-sky-500: #2196F3;
+  --color-sky-600: #1E88E5;  --color-sky-700: #1976D2;  --color-sky-800: #1565C0;
+  --color-sky-900: #0D47A1;  --color-sky-950: #0A2E66;
+
+  /* Taken / OK — Material Teal (600 = #00897B) */
+  --color-emerald-50: #E0F2F1;  --color-emerald-100: #B2DFDB; --color-emerald-200: #80CBC4;
+  --color-emerald-300: #4DB6AC; --color-emerald-400: #26A69A; --color-emerald-500: #009688;
+  --color-emerald-600: #00897B; --color-emerald-700: #00796B; --color-emerald-800: #00695C;
+  --color-emerald-900: #004D40; --color-emerald-950: #00302A;
+  --color-green-50: #E0F2F1;    --color-green-100: #B2DFDB;   --color-green-200: #80CBC4;
+  --color-green-300: #4DB6AC;   --color-green-400: #26A69A;   --color-green-500: #009688;
+  --color-green-600: #00897B;   --color-green-700: #00796B;   --color-green-800: #00695C;
+  --color-green-900: #004D40;   --color-green-950: #00302A;
+
+  /* Warning — Material Orange (600 = #FB8C00) */
+  --color-amber-50: #FFF3E0;  --color-amber-100: #FFE0B2; --color-amber-200: #FFCC80;
+  --color-amber-300: #FFB74D; --color-amber-400: #FFA726; --color-amber-500: #FF9800;
+  --color-amber-600: #FB8C00; --color-amber-700: #F57C00; --color-amber-800: #EF6C00;
+  --color-amber-900: #E65100; --color-amber-950: #5C2400;
+  --color-orange-50: #FFF3E0;  --color-orange-100: #FFE0B2; --color-orange-200: #FFCC80;
+  --color-orange-300: #FFB74D; --color-orange-400: #FFA726; --color-orange-500: #FF9800;
+  --color-orange-600: #FB8C00; --color-orange-700: #F57C00; --color-orange-800: #EF6C00;
+  --color-orange-900: #E65100; --color-orange-950: #5C2400;
+
+  /* Danger / Missed — Material Red (600 = #E53935) */
+  --color-red-50: #FFEBEE;  --color-red-100: #FFCDD2; --color-red-200: #EF9A9A;
+  --color-red-300: #E57373; --color-red-400: #EF5350; --color-red-500: #F44336;
+  --color-red-600: #E53935; --color-red-700: #D32F2F; --color-red-800: #C62828;
+  --color-red-900: #B71C1C; --color-red-950: #5F0E0E;
+  --color-rose-50: #FFEBEE;  --color-rose-100: #FFCDD2; --color-rose-200: #EF9A9A;
+  --color-rose-300: #E57373; --color-rose-400: #EF5350; --color-rose-500: #F44336;
+  --color-rose-600: #E53935; --color-rose-700: #D32F2F; --color-rose-800: #C62828;
+  --color-rose-900: #B71C1C; --color-rose-950: #5F0E0E;
+}
+
 @layer base {
   :root {
     --sat: env(safe-area-inset-top, 0px);
     --sab: env(safe-area-inset-bottom, 0px);
     --sal: env(safe-area-inset-left, 0px);
     --sar: env(safe-area-inset-right, 0px);
-    --capsule-mint: #58d1c2;
-    --capsule-green: #11827e;
-    --capsule-green-dark: #0d6865;
+
+    /* Semantic accents */
+    --accent-primary: #1E88E5;
+    --accent-taken: #00897B;
+    --accent-warning: #FB8C00;
+    --accent-danger: #E53935;
+
+    /* Daylight mode (high contrast) */
+    --surface-canvas: #F8FAFC;
+    --surface-card: #FFFFFF;
+    --surface-elevated: #F1F5F9;
+    --border-subtle: #CBD5E1;
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+  }
+
+  /* Night-shift mode: deep charcoal-slate, never pure #000 (no OLED smearing) */
+  html.dark {
+    color-scheme: dark;
+    --surface-canvas: #0F1419;
+    --surface-card: #171E26;
+    --surface-elevated: #1F2833;
+    --border-subtle: #2B3642;
+    --text-primary: #F1F5F9;
+    --text-secondary: #94A3B8;
+
+    /* Re-map the slate scale so all existing dark: classes land on the tokens */
+    --color-slate-950: #0F1419;
+    --color-slate-900: #171E26;
+    --color-slate-800: #1F2833;
+    --color-slate-700: #2B3642;
+    --color-slate-600: #3A4654;
   }
 
   body {
     font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     padding-top: env(safe-area-inset-top, 0px);
+    background-color: var(--surface-canvas);
+    color: var(--text-primary);
+    /* Arabic diacritics & numerals need room: never below 1.45 */
+    line-height: 1.6;
+    /* Tabular numerals: times (14:00), counts and countdowns don't jump */
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
   }
 
-  html.dark {
-    color-scheme: dark;
+  /* Tight Tailwind leading clips Arabic glyphs — keep a safe minimum */
+  .leading-tight,
+  .leading-snug,
+  .leading-none {
+    line-height: 1.45;
   }
 
-  html.dark body {
-    background-color: #0b1120;
-    color: #f1f5f9;
+  /* Small text badges / pills (e.g. "3 مرات يومياً"): no clipped diacritics */
+  .rounded-full.text-xs,
+  .rounded-full.text-\[10px\],
+  .rounded-full.text-\[11px\],
+  .rounded-lg.text-xs,
+  .rounded-md.text-xs {
+    line-height: 1.5;
+    /* base layer: any explicit py-* utility still wins */
+    padding-block: 0.125rem;
   }
 
-  /* Solid primary buttons matching the exact squircle green (#11827e) */
-  .bg-teal-600,
-  .bg-emerald-600 {
-    background-color: #11827e !important;
-    color: #ffffff !important;
-  }
-  .bg-teal-600:hover,
-  .bg-emerald-600:hover {
-    background-color: #0d6865 !important;
-  }
-
-  .text-teal-600,
-  .text-emerald-600 {
-    color: #11827e !important;
-  }
-
-  .text-teal-700,
-  .text-emerald-700 {
-    color: #0d6865 !important;
-  }
-
-  .bg-teal-50,
-  .bg-emerald-50 {
-    background-color: rgba(88, 209, 194, 0.12) !important;
-    color: #0d6865 !important;
-  }
-
-  /* Universal Dark Mode Surface & Text Overrides */
+  /* ---------- Night-shift surfaces ---------- */
   html.dark .bg-slate-50 {
-    background-color: #0b1120 !important;
+    background-color: var(--surface-canvas) !important;
   }
 
   html.dark .bg-white {
-    background-color: #111827 !important;
-    border-color: #1f2937 !important;
-    color: #f3f4f6;
+    background-color: var(--surface-card) !important;
+    border-color: var(--border-subtle) !important;
+    color: var(--text-primary);
   }
 
   html.dark .bg-slate-100 {
-    background-color: #1e293b !important;
-    color: #e2e8f0 !important;
-    border-color: #334155 !important;
+    background-color: var(--surface-elevated) !important;
+    color: #E2E8F0 !important;
+    border-color: var(--border-subtle) !important;
   }
 
-  /* Exact Capsule Mint (#58d1c2) & Green (#11827e) in dark mode */
+  /* Card borders use the subtle divider token, not the elevated surface colour */
+  html.dark .dark\:border-slate-800,
+  html.dark .dark\:border-slate-700 {
+    border-color: var(--border-subtle) !important;
+  }
+
+  /* ---------- Night-shift tinted badges ---------- */
   html.dark .bg-teal-50,
-  html.dark .bg-emerald-50 {
-    background-color: rgba(88, 209, 194, 0.18) !important;
-    color: #58d1c2 !important;
-    border-color: rgba(88, 209, 194, 0.3) !important;
+  html.dark .bg-blue-50,
+  html.dark .bg-sky-50 {
+    background-color: rgba(30, 136, 229, 0.16) !important;
+    color: #64B5F6 !important;
+    border-color: rgba(30, 136, 229, 0.35) !important;
+  }
+  html.dark .bg-teal-100,
+  html.dark .bg-blue-100 {
+    background-color: rgba(30, 136, 229, 0.24) !important;
+    color: #90CAF9 !important;
   }
 
-  html.dark .bg-teal-100,
-  html.dark .bg-emerald-100 {
-    background-color: rgba(88, 209, 194, 0.25) !important;
-    color: #58d1c2 !important;
+  html.dark .bg-emerald-50,
+  html.dark .bg-green-50 {
+    background-color: rgba(0, 137, 123, 0.18) !important;
+    color: #4DB6AC !important;
+    border-color: rgba(0, 137, 123, 0.4) !important;
+  }
+  html.dark .bg-emerald-100,
+  html.dark .bg-green-100 {
+    background-color: rgba(0, 137, 123, 0.26) !important;
+    color: #80CBC4 !important;
   }
 
   html.dark .text-teal-950,
   html.dark .text-teal-900,
   html.dark .text-teal-800,
   html.dark .text-teal-700,
-  html.dark .text-teal-600,
-  html.dark .text-teal-400,
-  html.dark .text-teal-300,
+  html.dark .text-teal-600 {
+    color: #64B5F6 !important;
+  }
+
   html.dark .text-emerald-950,
   html.dark .text-emerald-900,
   html.dark .text-emerald-800,
   html.dark .text-emerald-700,
-  html.dark .text-emerald-600,
-  html.dark .text-emerald-400,
-  html.dark .text-emerald-300 {
-    color: #58d1c2 !important;
+  html.dark .text-emerald-600 {
+    color: #4DB6AC !important;
   }
 
-  html.dark .bg-amber-50 {
-    background-color: rgba(120, 53, 15, 0.28) !important;
-    color: #fbbf24 !important;
-    border-color: rgba(245, 158, 11, 0.35) !important;
+  html.dark .bg-amber-50,
+  html.dark .bg-orange-50 {
+    background-color: rgba(251, 140, 0, 0.14) !important;
+    color: #FFB74D !important;
+    border-color: rgba(251, 140, 0, 0.38) !important;
   }
 
-  html.dark .bg-amber-100 {
-    background-color: rgba(245, 158, 11, 0.22) !important;
-    color: #fde68a !important;
+  html.dark .bg-amber-100,
+  html.dark .bg-orange-100 {
+    background-color: rgba(251, 140, 0, 0.22) !important;
+    color: #FFCC80 !important;
   }
 
   html.dark .text-amber-900,
   html.dark .text-amber-800,
   html.dark .text-amber-700 {
-    color: #fbbf24 !important;
+    color: #FFB74D !important;
   }
 
   html.dark .bg-red-50,
   html.dark .bg-rose-50 {
-    background-color: rgba(127, 29, 29, 0.28) !important;
-    color: #f87171 !important;
-    border-color: rgba(239, 68, 68, 0.35) !important;
-  }
-
-  html.dark .bg-blue-50,
-  html.dark .bg-sky-50 {
-    background-color: rgba(12, 74, 110, 0.3) !important;
-    color: #38bdf8 !important;
-    border-color: rgba(56, 189, 248, 0.3) !important;
+    background-color: rgba(229, 57, 53, 0.15) !important;
+    color: #EF5350 !important;
+    border-color: rgba(229, 57, 53, 0.4) !important;
   }
 
   html.dark .bg-purple-50 {
@@ -139,62 +223,49 @@
     border-color: rgba(168, 85, 247, 0.3) !important;
   }
 
-  /* Text colors */
+  /* ---------- Night-shift text ---------- */
   html.dark .text-slate-900,
   html.dark .text-slate-800 {
-    color: #f9fafb !important;
+    color: var(--text-primary) !important;
   }
 
   html.dark .text-slate-700,
   html.dark .text-slate-600 {
-    color: #d1d5db !important;
+    color: #CBD5E1 !important;
   }
 
   html.dark .text-slate-500 {
-    color: #9ca3af !important;
+    color: var(--text-secondary) !important;
   }
 
   html.dark .text-slate-400 {
-    color: #6b7280 !important;
+    color: #7C8A9C !important;
   }
 
-  /* Borders */
+  /* ---------- Night-shift borders ---------- */
   html.dark .border-slate-100,
-  html.dark .border-slate-200 {
-    border-color: #1f2937 !important;
-  }
-
+  html.dark .border-slate-200,
   html.dark .border-slate-300 {
-    border-color: #374151 !important;
+    border-color: var(--border-subtle) !important;
   }
 
-  /* Inputs, selects, and textareas */
+  /* ---------- Inputs ---------- */
   html.dark input,
   html.dark select,
   html.dark textarea {
-    background-color: #1f2937 !important;
-    border-color: #374151 !important;
-    color: #f9fafb !important;
+    background-color: var(--surface-elevated) !important;
+    border-color: var(--border-subtle) !important;
+    color: var(--text-primary) !important;
   }
 
   html.dark input::placeholder,
   html.dark textarea::placeholder {
-    color: #6b7280 !important;
+    color: #7C8A9C !important;
   }
 
-  /* Solid primary button in dark mode matching exact squircle green */
-  html.dark .bg-teal-600,
-  html.dark .bg-emerald-600 {
-    background-color: #11827e !important;
-    color: #ffffff !important;
-  }
-  html.dark .bg-teal-600:hover,
-  html.dark .bg-emerald-600:hover {
-    background-color: #0d6865 !important;
-  }
-  html.dark .bg-red-600 {
-    background-color: #dc2626 !important;
-    color: #ffffff !important;
+  /* Solid action buttons keep white text on the accent in both modes */
+  .bg-teal-600, .bg-blue-600, .bg-emerald-600, .bg-red-600, .bg-rose-600 {
+    color: #ffffff;
   }
 }
 
@@ -228,5 +299,5 @@
 }
 
 html.dark ::-webkit-scrollbar-thumb {
-  background: #374151;
+  background: #2B3642;
 }

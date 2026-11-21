@@ -47,7 +47,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
       label: 'فحص التفاعلات',
       icon: ShieldAlert,
       badge: safetyAlertsCount > 0 ? '!' : null,
-      badgeColor: 'bg-red-500 text-white animate-pulse',
+      badgeColor: 'bg-red-600 text-white animate-pulse',
     },
     {
       id: 'medications' as MainTab,
@@ -73,20 +73,20 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 onClick={() => onChangeTab(tab.id)}
                 className={`relative flex flex-col items-center justify-center flex-1 py-1.5 px-1 sm:px-3 rounded-2xl transition-all cursor-pointer group select-none ${
                   isActive
-                    ? 'text-[#11827e] dark:text-[#58d1c2] font-black'
+                    ? 'text-[#1E88E5] dark:text-[#64B5F6] font-black'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-100 font-medium'
                 }`}
               >
-                {/* Active soft background pill matching capsule mint (#58d1c2) */}
+                {/* Active soft background pill matching primary light (#64B5F6) */}
                 {isActive && (
-                  <span className="absolute inset-x-1 sm:inset-x-2 inset-y-1 bg-[#58d1c2]/15 dark:bg-[#58d1c2]/20 rounded-2xl -z-10 transition-all duration-200" />
+                  <span className="absolute inset-x-1 sm:inset-x-2 inset-y-1 bg-[#64B5F6]/15 dark:bg-[#64B5F6]/20 rounded-2xl -z-10 transition-all duration-200" />
                 )}
 
                 {/* Tab Icon */}
                 <div className="relative mb-0.5">
                   <Icon
                     className={`w-5 h-5 sm:w-5.5 sm:h-5.5 transition-transform duration-200 ${
-                      isActive ? 'scale-110 text-[#11827e] dark:text-[#58d1c2] stroke-[2.5]' : 'group-hover:scale-105 stroke-[1.8]'
+                      isActive ? 'scale-110 text-[#1E88E5] dark:text-[#64B5F6] stroke-[2.5]' : 'group-hover:scale-105 stroke-[1.8]'
                     }`}
                   />
 
@@ -107,7 +107,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
 
                 {/* Active dot indicator */}
                 {isActive && (
-                  <span className="w-1.5 h-1.5 bg-[#58d1c2] rounded-full mt-0.5 shadow-xs" />
+                  <span className="w-1.5 h-1.5 bg-[#64B5F6] rounded-full mt-0.5 shadow-xs" />
                 )}
               </button>
             );

@@ -50,7 +50,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
   onExit,
 }) => {
   // Form values - opens directly in edit mode as requested
-  const [name, setName] = useState(userProfile.name || 'ماهر');
+  const [name, setName] = useState(userProfile.name || '');
   const [theme, setTheme] = useState<ThemeOption>(userProfile.theme || 'light');
   const [ringtone, setRingtone] = useState<RingtoneOption>(userProfile.ringtone || 'gentle');
   const [alertMethod, setAlertMethod] = useState<AlertMethodOption>(userProfile.alertMethod || 'visual_sound');
@@ -66,7 +66,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
 
   // Cancel edit and exit
   const handleCancelAndExit = () => {
-    setName(userProfile.name || 'ماهر');
+    setName(userProfile.name || '');
     setTheme(userProfile.theme || 'light');
     setRingtone(userProfile.ringtone || 'gentle');
     setAlertMethod(userProfile.alertMethod || 'visual_sound');
@@ -159,7 +159,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
               required
               value={name}
               onChange={e => setName(e.target.value)}
-              placeholder="مثال: ماهر"
+              placeholder="اكتب اسمك"
               className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-emerald-500 rounded-2xl text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-800 cursor-text transition-all"
             />
           </div>

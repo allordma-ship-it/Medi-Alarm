@@ -191,7 +191,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
                   className={`px-3 py-1 rounded-full text-xs font-bold ${
                     inter.severity === 'high'
                       ? 'bg-red-600 text-white'
-                      : 'bg-amber-600 text-white'
+                      : 'bg-amber-600 text-slate-950'
                   }`}
                 >
                   {inter.severity === 'high' ? 'عالي الخطورة ⚠️' : 'تداخل متوسط'}

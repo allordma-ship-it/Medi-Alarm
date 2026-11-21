@@ -50,7 +50,7 @@ export async function initNativeNotifications(
       visibility: 1,
       vibration: true,
       lights: true,
-      lightColor: '#11827e',
+      lightColor: '#1E88E5',
     });
 
     await LocalNotifications.addListener('localNotificationActionPerformed', action => {

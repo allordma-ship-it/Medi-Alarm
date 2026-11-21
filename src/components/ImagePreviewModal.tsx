@@ -26,7 +26,7 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({
         onClick={e => e.stopPropagation()}
       >
         <div className="w-full flex items-center justify-between pb-3 px-2 border-b border-white/10 text-white">
-          <span className="font-bold text-sm">صورة الملف الشخصي - {userName}</span>
+          <span className="font-bold text-sm">صورة الملف الشخصي{userName ? ` - ${userName}` : ''}</span>
           <button
             onClick={onClose}
             className="p-1.5 rounded-full bg-white/10 hover:bg-white/20 transition-colors text-white cursor-pointer"
@@ -45,7 +45,7 @@ export const ImagePreviewModal: React.FC<ImagePreviewModalProps> = ({
             />
           ) : (
             <div className="w-48 h-48 rounded-full bg-emerald-700 text-white flex flex-col items-center justify-center text-4xl font-black border-4 border-emerald-500 shadow-xl">
-              <span>{userName.charAt(0)}</span>
+              <span>{userName ? userName.charAt(0) : '؟'}</span>
               <span className="text-xs font-normal mt-2 text-emerald-200">لا توجد صورة شخصية</span>
             </div>
           )}

@@ -167,13 +167,14 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
 
   const greeting = useMemo(() => {
     const hour = new Date().getHours();
-    const name = userProfile.name?.trim() || 'ماهر';
+    const name = userProfile.name?.trim();
+    const suffix = name ? `، ${name}` : '';
     if (hour >= 4 && hour < 12) {
-      return `صباح الخير، ${name}`;
+      return `صباح الخير${suffix}`;
     } else if (hour >= 12 && hour < 17) {
-      return `طاب يومك، ${name}`;
+      return `طاب يومك${suffix}`;
     } else {
-      return `مساء الخير، ${name}`;
+      return `مساء الخير${suffix}`;
     }
   }, [userProfile.name]);
 
@@ -509,33 +510,33 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
             </div>
 
             <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
-              <Utensils className="w-3 h-3 text-[#11827e] dark:text-[#58d1c2]" />
+              <Utensils className="w-3 h-3 text-[#1E88E5] dark:text-[#64B5F6]" />
               <span className="font-medium">{getFoodInstructionLabel(slot.medication.instructions)}</span>
             </div>
           </div>
 
           {/* Visual Live Countdown Timer for Approaching Dose */}
           {slot.isApproaching && slot.timingState === 'upcoming' && (
-            <div className="rounded-2xl p-3.5 bg-gradient-to-r from-amber-500/10 via-teal-500/10 to-[#58d1c2]/15 dark:from-amber-950/40 dark:via-teal-950/30 dark:to-[#58d1c2]/20 border-2 border-[#58d1c2]/60 dark:border-[#58d1c2]/40 shadow-xs space-y-2.5 animate-in fade-in duration-300">
+            <div className="rounded-2xl p-3.5 bg-gradient-to-r from-amber-500/10 via-teal-500/10 to-[#64B5F6]/15 dark:from-amber-950/40 dark:via-teal-950/30 dark:to-[#64B5F6]/20 border-2 border-[#64B5F6]/60 dark:border-[#64B5F6]/40 shadow-xs space-y-2.5 animate-in fade-in duration-300">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-[#58d1c2]/20 dark:bg-[#58d1c2]/25 text-[#11827e] dark:text-[#58d1c2] shrink-0 border border-[#58d1c2]/50">
-                    <Timer className="w-4 h-4 text-[#11827e] dark:text-[#58d1c2] animate-pulse" />
+                  <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-[#64B5F6]/20 dark:bg-[#64B5F6]/25 text-[#1E88E5] dark:text-[#64B5F6] shrink-0 border border-[#64B5F6]/50">
+                    <Timer className="w-4 h-4 text-[#1E88E5] dark:text-[#64B5F6] animate-pulse" />
                     <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#58d1c2] opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#58d1c2]"></span>
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#64B5F6] opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#64B5F6]"></span>
                     </span>
                   </div>
                   <div className="min-w-0">
                     <span className="text-[11px] font-black text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                       <span>اقترب موعد الجرعة</span>
-                      <span className="text-[9px] bg-[#58d1c2]/25 text-[#0d6865] dark:text-[#58d1c2] px-1.5 py-0.2 rounded-md font-bold">
+                      <span className="text-[9px] bg-[#64B5F6]/25 text-[#1565C0] dark:text-[#64B5F6] px-1.5 py-0.2 rounded-md font-bold">
                         مؤقت تنازلي
                       </span>
                     </span>
                     <div className="text-xs font-black text-slate-800 dark:text-slate-100 flex items-center gap-1 mt-0.5 truncate">
                       <span className="text-slate-500 dark:text-slate-400 font-semibold text-[11px]">متبقي:</span>
-                      <span className="text-[#11827e] dark:text-[#58d1c2] font-black">
+                      <span className="text-[#1E88E5] dark:text-[#64B5F6] font-black">
                         {slot.remainingText}
                       </span>
                     </div>
@@ -544,7 +545,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
 
                 {/* Live Digital Countdown Clock: mm:ss */}
                 <div className="flex flex-col items-end shrink-0">
-                  <div className="px-3 py-1 rounded-xl bg-slate-950 text-[#58d1c2] font-mono font-black text-xs sm:text-sm tracking-widest shadow-inner flex items-center gap-1.5 border border-[#58d1c2]/50">
+                  <div className="px-3 py-1 rounded-xl bg-slate-950 text-[#64B5F6] font-mono font-black text-xs sm:text-sm tracking-widest shadow-inner flex items-center gap-1.5 border border-[#64B5F6]/50">
                     <span className="text-xs">⏱️</span>
                     <span>{slot.timerString}</span>
                   </div>
@@ -558,16 +559,16 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400">
                   <span className="flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#58d1c2] animate-pulse" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#64B5F6] animate-pulse" />
                     <span>الوقت المتبقي حتى الموعد</span>
                   </span>
-                  <span className="font-mono text-[#11827e] dark:text-[#58d1c2] font-bold">
+                  <span className="font-mono text-[#1E88E5] dark:text-[#64B5F6] font-bold">
                     {slot.diffMinutes} دقيقة
                   </span>
                 </div>
                 <div className="h-1.5 sm:h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700 p-0.2">
                   <div
-                    className="h-full bg-gradient-to-r from-amber-400 via-[#11827e] to-[#58d1c2] rounded-full transition-all duration-1000 ease-linear shadow-xs"
+                    className="h-full bg-gradient-to-r from-amber-400 via-[#1E88E5] to-[#64B5F6] rounded-full transition-all duration-1000 ease-linear shadow-xs"
                     style={{ width: `${slot.progressPercent}%` }}
                   />
                 </div>
@@ -652,10 +653,10 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
     <div className="pb-safe-content">
       {/* 
         Full-Width Top Header:
-        - In Light Mode: Green gradient header matching exact squircle green (#11827e)
+        - In Light Mode: Green gradient header matching exact primary blue (#1E88E5)
         - In Dark Mode: Seamlessly dark like rest of dark mode (بوضع الليلي بيروح اللون الاخضر بالرئيسية بيصير متل باقي الوضع الليلي)
       */}
-      <div className="w-full bg-gradient-to-br from-[#0e6865] via-[#11827e] to-[#169490] dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 text-white shadow-md border-b-2 border-teal-950/30 dark:border-slate-800 pt-[max(0.75rem,env(safe-area-inset-top,0px))] transition-colors">
+      <div className="w-full bg-gradient-to-br from-[#1565C0] via-[#1E88E5] to-[#42A5F5] dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 text-white shadow-md border-b-2 border-teal-950/30 dark:border-slate-800 pt-[max(0.75rem,env(safe-area-inset-top,0px))] transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-3 sm:pt-2.5 sm:pb-3.5">
           {/* Row 1: Profile info, App Icon & Quick tools */}
           <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-white/20 dark:border-slate-800">
@@ -797,7 +798,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
                   <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                     تذكير ذكي: اقتراب نفاد المخزون
                   </h3>
-                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-500 text-white animate-pulse">
+                  <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-rose-600 text-white animate-pulse">
                     {lowStockMeds.length} {lowStockMeds.length === 1 ? 'دواء بحاجة لإعادة طلب' : 'أدوية بحاجة لإعادة طلب'}
                   </span>
                 </div>
@@ -927,7 +928,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
                       <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                         مؤقت العد التنازلي للجرعات المقتربة
                       </h3>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-white animate-pulse">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-slate-950 animate-pulse">
                         {approachingSlots.length} {approachingSlots.length === 1 ? 'جرعة قريبة' : 'جرعات قريبة'}
                       </span>
                     </div>
