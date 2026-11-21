@@ -16,6 +16,7 @@ import {
 import { initAuth } from './services/auth';
 import { soundService } from './services/sound';
 import { applyTheme } from './services/theme';
+import { toLocalDateStr, isScheduledOn } from './utils/date';
 import { checkInteractions, checkOverdose } from './services/drugInteractions';
 import { TopHeader } from './components/TopHeader';
 import { BottomNav, type MainTab } from './components/BottomNav';
@@ -53,7 +54,6 @@ export default function App() {
   // Full-screen mobile alarm state
   const [alarmDose, setAlarmDose] = useState<{ medication: Medication; scheduledTime: string } | null>(null);
   const [snoozeToast, setSnoozeToast] = useState<{ message: string } | null>(null);
-  const lastAlarmFiredTimeRef = useRef<string>('');
 
   // Initial load
   useEffect(() => {
@@ -79,37 +79,65 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
+  // Keep latest data in refs so timers (snooze) never use stale state
+  const medicationsRef = useRef<Medication[]>(medications);
+  medicationsRef.current = medications;
+
+  // Alarms that already fired today ("date|medId|time") and alarms waiting to be shown
+  const firedAlarmKeysRef = useRef<Set<string>>(new Set());
+  const [alarmQueue, setAlarmQueue] = useState<Array<{ medication: Medication; scheduledTime: string }>>([]);
+
   // Monitor for due doses to trigger FullScreenAlarmModal automatically
   useEffect(() => {
+    const ALARM_CATCHUP_MINUTES = 10; // fire late if the tab was throttled/asleep at the exact minute
+
     const checkAlarms = () => {
       const now = new Date();
-      const currentHHmm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-      const todayStr = now.toISOString().split('T')[0];
-
-      // Avoid triggering multiple times in the same minute
-      if (lastAlarmFiredTimeRef.current === currentHHmm) return;
+      const todayStr = toLocalDateStr(now);
+      const nowMinutes = now.getHours() * 60 + now.getMinutes();
+      const due: Array<{ medication: Medication; scheduledTime: string }> = [];
 
       for (const med of medications) {
-        if (med.times.includes(currentHHmm)) {
-          const isAlreadyHandled = doseLogs.some(
-            l => l.medicationId === med.id && l.scheduledDate === todayStr && l.scheduledTime === currentHHmm
-          );
+        if (!isScheduledOn(med, todayStr)) continue;
+        for (const time of med.times) {
+          const [h, m] = time.split(':').map(Number);
+          const slotMinutes = h * 60 + m;
+          const lateBy = nowMinutes - slotMinutes;
+          if (lateBy < 0 || lateBy > ALARM_CATCHUP_MINUTES) continue;
 
-          if (!isAlreadyHandled) {
-            lastAlarmFiredTimeRef.current = currentHHmm;
-            setAlarmDose({
-              medication: med,
-              scheduledTime: currentHHmm,
-            });
-            break;
-          }
+          const key = `${todayStr}|${med.id}|${time}`;
+          if (firedAlarmKeysRef.current.has(key)) continue;
+
+          const isAlreadyHandled = doseLogs.some(
+            l => l.medicationId === med.id && l.scheduledDate === todayStr && l.scheduledTime === time
+          );
+          firedAlarmKeysRef.current.add(key);
+          if (!isAlreadyHandled) due.push({ medication: med, scheduledTime: time });
         }
       }
+
+      if (due.length > 0) setAlarmQueue(q => [...q, ...due]);
     };
 
+    checkAlarms();
     const interval = setInterval(checkAlarms, 10000); // check every 10 seconds
     return () => clearInterval(interval);
   }, [medications, doseLogs]);
+
+  // Show queued alarms one after another (several medications can share the same time)
+  useEffect(() => {
+    if (alarmDose || alarmQueue.length === 0) return;
+    const todayStr = toLocalDateStr();
+    // Drop alarms whose dose was already taken/skipped meanwhile (e.g. after a snooze)
+    const pending = alarmQueue.filter(
+      a => !doseLogs.some(
+        l => l.medicationId === a.medication.id && l.scheduledDate === todayStr && l.scheduledTime === a.scheduledTime
+      )
+    );
+    const [next, ...rest] = pending;
+    setAlarmQueue(rest);
+    if (next) setAlarmDose(next);
+  }, [alarmDose, alarmQueue, doseLogs]);
 
   // Save medications on change
   useEffect(() => {
@@ -137,9 +165,10 @@ export default function App() {
 
   // Calculate pending doses for today
   const pendingDosesCount = useMemo(() => {
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = toLocalDateStr();
     let count = 0;
     for (const med of medications) {
+      if (!isScheduledOn(med, todayStr)) continue;
       for (const time of med.times) {
         const isLogged = doseLogs.some(
           l => l.medicationId === med.id && l.scheduledDate === todayStr && l.scheduledTime === time
@@ -162,7 +191,7 @@ export default function App() {
     const med = medications.find(m => m.id === medicationId);
     if (!med) return;
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = toLocalDateStr();
     const newLog: DoseLog = {
       id: `log-${Date.now()}`,
       medicationId,
@@ -222,7 +251,7 @@ export default function App() {
     const med = medications.find(m => m.id === medicationId);
     if (!med) return;
 
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = toLocalDateStr();
     const newLog: DoseLog = {
       id: `log-${Date.now()}`,
       medicationId,
@@ -284,9 +313,9 @@ export default function App() {
 
     // Reschedule reminder after the chosen minutes
     setTimeout(() => {
-      const currentMed = medications.find(m => m.id === medId);
+      const currentMed = medicationsRef.current.find(m => m.id === medId);
       if (currentMed) {
-        setAlarmDose({ medication: currentMed, scheduledTime: time });
+        setAlarmQueue(q => [...q, { medication: currentMed, scheduledTime: time }]);
       }
     }, minutes * 60 * 1000);
   };

@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { Medication, MedicationForm, FoodInstruction, FrequencyType } from '../types/medication';
 import { identifyDrugKey, testPairInteraction } from '../services/drugInteractions';
+import { toLocalDateStr } from '../utils/date';
 
 interface AddEditMedicationModalProps {
   isOpen: boolean;
@@ -161,7 +162,7 @@ export const AddEditMedicationModal: React.FC<AddEditMedicationModalProps> = ({
       times,
       instructions,
       frequency,
-      startDate: existingMedication?.startDate || new Date().toISOString().split('T')[0],
+      startDate: existingMedication?.startDate || toLocalDateStr(),
       stock: Number(stock) || 0,
       lowStockThreshold: Number(lowStockThreshold) || 5,
       color,

@@ -39,6 +39,9 @@ export const FullScreenAlarmModal: React.FC<FullScreenAlarmModalProps> = ({
       return;
     }
 
+    // Muted: no sound and no vibration until un-muted
+    if (isMuted) return;
+
     // Trigger Android haptic vibration if supported
     if (typeof window !== 'undefined' && 'navigator' in window && 'vibrate' in navigator) {
       try {
@@ -51,9 +54,7 @@ export const FullScreenAlarmModal: React.FC<FullScreenAlarmModalProps> = ({
     // Play ringing sound
     soundService.playRingtone(ringtone);
     const interval = setInterval(() => {
-      if (!isMuted) {
-        soundService.playRingtone(ringtone);
-      }
+      soundService.playRingtone(ringtone);
     }, 4500);
 
     return () => {

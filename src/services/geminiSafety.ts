@@ -1,4 +1,3 @@
-import { GoogleGenAI } from '@google/genai';
 import type { Medication } from '../types/medication';
 
 export interface AISafetyReport {
@@ -13,56 +12,31 @@ export interface AISafetyReport {
   disclaimer: string;
 }
 
+/**
+ * Asks the app's own server to run the Gemini analysis.
+ * The API key lives only on the server (see server.ts) and is never bundled into the browser.
+ */
 export async function analyzeMedicationSafetyWithAI(medications: Medication[]): Promise<AISafetyReport> {
-  const apiKey = (import.meta as any).env?.VITE_GEMINI_API_KEY || (process.env as any)?.GEMINI_API_KEY || '';
-
-  if (!apiKey || medications.length === 0) {
-    throw new Error('مفتاح الذكاء الاصطناعي غير متوفر أو لم يتم إدخال أدوية بعد.');
+  if (medications.length === 0) {
+    throw new Error('لم يتم إدخال أدوية بعد.');
   }
 
-  const ai = new GoogleGenAI({ apiKey });
-
-  const medListString = medications
-    .map(
-      (m, i) =>
-        `${i + 1}. ${m.name} (المادة الفعالة: ${m.genericName || 'غير محدد'}) - الجرعة: ${m.doseCount} × ${m.strengthAmount} ${m.strengthUnit}، المواعيد: ${m.times.join(', ')}، الإرشادات: ${m.instructions}`
-    )
-    .join('\n');
-
-  const prompt = `
-أنت صيدلي استشاري متخصص. حلل قائمة الأدوية التالية المقدمة من مريض للتحقق من التفاعلات الدوائية المحتملة، الجرعات المفرطة، التداخلات مع الأغذية، وأفضل مواعيد لتناولها:
-
-قائمة الأدوية:
-${medListString}
-
-أعد تحليلك الطبي الاسترشادي بصيغة JSON حصرية، دون كتل كود نصية غير صالحة، مع الحقول التالية:
-{
-  "summary": "ملخص عام لحالة الأدوية باللغة العربية",
-  "interactions": [
-    {
-      "drugs": "اسم الدواءين المتداخلين",
-      "level": "عالي الخطورة" أو "متوسط" أو "خفيف",
-      "note": "شرح مبسط ومباشر للأثر السريري وما يجب فعله"
-    }
-  ],
-  "foodWarnings": [
-    "قائمة بالأغذية أو المشروبات التي يجب الحذر منها (مثل الحليب، الجريب فروت، الخضار الورقية، الكافيين...)"
-  ],
-  "timingAdvice": [
-    "نصائح لتحسين أوقات أخذ الأدوية (مثلاً الفصل بساعتين، أخذ دواء معين صباحاً...)"
-  ],
-  "disclaimer": "تنبيه طبي يوضح أن هذا التحليل استرشادي ولا يغني عن استشارة الطبيب"
-}
-`;
-
-  const response = await ai.models.generateContent({
-    model: 'gemini-2.5-flash',
-    contents: prompt,
-    config: {
-      responseMimeType: 'application/json',
-    },
+  const response = await fetch('/api/ai-safety', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ medications }),
   });
 
-  const responseText = response.text?.trim() || '{}';
-  return JSON.parse(responseText);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data?.error || 'تعذر تشغيل الفحص الذكي حالياً.');
+  }
+
+  return {
+    summary: data.summary || '',
+    interactions: Array.isArray(data.interactions) ? data.interactions : [],
+    foodWarnings: Array.isArray(data.foodWarnings) ? data.foodWarnings : [],
+    timingAdvice: Array.isArray(data.timingAdvice) ? data.timingAdvice : [],
+    disclaimer: data.disclaimer || 'هذا التحليل استرشادي ولا يغني عن استشارة الطبيب أو الصيدلي.',
+  };
 }

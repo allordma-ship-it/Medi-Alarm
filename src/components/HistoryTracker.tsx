@@ -15,6 +15,7 @@ import {
   FileSpreadsheet
 } from 'lucide-react';
 import type { Medication, DoseLog, DoseStatus } from '../types/medication';
+import { toLocalDateStr, daysAgoStr } from '../utils/date';
 
 interface HistoryTrackerProps {
   medications: Medication[];
@@ -28,12 +29,12 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
   onDeleteLog,
 }) => {
   const [viewMode, setViewMode] = useState<'by_date' | 'by_medication' | 'overview'>('by_date');
-  const [selectedDate, setSelectedDate] = useState<string>(new Date().toISOString().split('T')[0]);
+  const [selectedDate, setSelectedDate] = useState<string>(toLocalDateStr());
   const [selectedMedId, setSelectedMedId] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | DoseStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  const isSelectedToday = selectedDate === new Date().toISOString().split('T')[0];
+  const isSelectedToday = selectedDate === toLocalDateStr();
 
   const selectedDateLabel = useMemo(() => {
     if (isSelectedToday) return 'اليوم';
@@ -74,7 +75,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
 
     let streak = 0;
     for (let i = 0; i < 30; i++) {
-      const checkDate = new Date(Date.now() - i * 86400000).toISOString().split('T')[0];
+      const checkDate = daysAgoStr(i);
       const dayLogs = doseLogs.filter(l => l.scheduledDate === checkDate);
       if (dayLogs.length === 0 && i > 0) break;
       const anyMissed = dayLogs.some(l => l.status === 'missed');
@@ -124,7 +125,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `سجل_جرعات_الأدوية_${new Date().toISOString().split('T')[0]}.csv`;
+    a.download = `سجل_جرعات_الأدوية_${toLocalDateStr()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -208,7 +209,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
                 {/* زر أيقونة اليوم بجانب التاريخ مباشرة */}
                 <button
                   type="button"
-                  onClick={() => setSelectedDate(new Date().toISOString().split('T')[0])}
+                  onClick={() => setSelectedDate(toLocalDateStr())}
                   className={`flex items-center gap-1.5 px-3.5 py-2 rounded-2xl text-xs font-bold transition-all cursor-pointer ${
                     isSelectedToday
                       ? 'bg-emerald-600 text-white shadow-xs ring-2 ring-emerald-500/20'

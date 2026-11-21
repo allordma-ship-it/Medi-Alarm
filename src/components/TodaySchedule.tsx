@@ -25,6 +25,7 @@ import type { Medication, DoseLog, UserProfile } from '../types/medication';
 import { soundService } from '../services/sound';
 import { SmartLowStockModal } from './SmartLowStockModal';
 import { AppIcon } from './AppIcon';
+import { toLocalDateStr, daysAgoStr, isScheduledOn } from '../utils/date';
 
 interface TodayScheduleProps {
   medications: Medication[];
@@ -186,7 +187,8 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
     return () => clearInterval(timer);
   }, []);
 
-  const todayStr = useMemo(() => new Date().toISOString().split('T')[0], []);
+  // Derived from the ticking clock so the schedule rolls over correctly at midnight
+  const todayStr = toLocalDateStr(currentTime);
 
   const currentTotalSeconds = useMemo(() => {
     return currentTime.getHours() * 3600 + currentTime.getMinutes() * 60 + currentTime.getSeconds();
@@ -215,6 +217,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
     }> = [];
 
     for (const med of medications) {
+      if (med.frequency !== 'as_needed' && !isScheduledOn(med, todayStr)) continue;
       for (const time of med.times) {
         const existingLog = doseLogs.find(
           l => l.medicationId === med.id && l.scheduledDate === todayStr && l.scheduledTime === time
@@ -319,11 +322,17 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
 
   // Weekly Adherence calculation
   const { weeklyAdherence, weeklyDosesTaken, weeklyDosesTotal } = useMemo(() => {
-    const oneWeekAgo = new Date(Date.now() - 7 * 86400000).toISOString().split('T')[0];
-    const weekLogs = doseLogs.filter(l => l.scheduledDate >= oneWeekAgo);
+    // Last 7 days including today
+    const weekDates = Array.from({ length: 7 }, (_, i) => daysAgoStr(i));
+    const oldestDate = weekDates[6];
+    const weekLogs = doseLogs.filter(l => l.scheduledDate >= oldestDate);
     const taken = weekLogs.filter(l => l.status === 'taken').length;
-    // Expected weekly doses approx:
-    const totalWeeklyExpected = Math.max(7, medications.reduce((sum, m) => sum + (m.times.length * 7), 0) || 7);
+    // Expected doses: only days on which each medication is actually scheduled
+    const expected = medications.reduce(
+      (sum, m) => sum + weekDates.filter(d => isScheduledOn(m, d)).length * m.times.length,
+      0
+    );
+    const totalWeeklyExpected = Math.max(1, expected);
     const percent = Math.min(100, Math.round((taken / totalWeeklyExpected) * 100));
     return {
       weeklyAdherence: percent,

@@ -1,4 +1,5 @@
 import type { DoseLog, Medication, UserProfile } from '../types/medication';
+import { daysAgoStr } from '../utils/date';
 
 const MEDS_STORAGE_KEY = 'mediremind_medications_v1';
 const LOGS_STORAGE_KEY = 'mediremind_doselogs_v1';
@@ -67,7 +68,7 @@ export const INITIAL_DOSE_LOGS: DoseLog[] = [
     id: 'log-1',
     medicationId: 'med-1',
     medicationName: 'بنادول إكسترا (Panadol Extra)',
-    scheduledDate: new Date(Date.now() - 86400000).toISOString().split('T')[0],
+    scheduledDate: daysAgoStr(1),
     scheduledTime: '08:00',
     takenAt: new Date(Date.now() - 86400000 + 15 * 60000).toISOString(),
     status: 'taken',
@@ -78,7 +79,7 @@ export const INITIAL_DOSE_LOGS: DoseLog[] = [
     id: 'log-2',
     medicationId: 'med-2',
     medicationName: 'جلوكوفاج (Glucophage)',
-    scheduledDate: new Date(Date.now() - 86400000).toISOString().split('T')[0],
+    scheduledDate: daysAgoStr(1),
     scheduledTime: '08:30',
     takenAt: new Date(Date.now() - 86400000 + 40 * 60000).toISOString(),
     status: 'taken',
@@ -89,7 +90,7 @@ export const INITIAL_DOSE_LOGS: DoseLog[] = [
     id: 'log-3',
     medicationId: 'med-1',
     medicationName: 'بنادول إكسترا (Panadol Extra)',
-    scheduledDate: new Date(Date.now() - 86400000).toISOString().split('T')[0],
+    scheduledDate: daysAgoStr(1),
     scheduledTime: '14:00',
     takenAt: new Date(Date.now() - 86400000 + 360 * 60000).toISOString(),
     status: 'taken',
