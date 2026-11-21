@@ -89,7 +89,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
       <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-5 transition-colors">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <Activity className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+            <Activity className="w-5 h-5 text-chip-fg" />
             <h3 className="font-bold text-slate-900 dark:text-white text-lg">
               حالة أمان قائمة أدويتك الحالية ({medications.length} أدوية)
             </h3>
@@ -170,7 +170,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
               key={inter.id}
               className={`rounded-3xl p-5 border shadow-xs space-y-3 transition-colors ${
                 inter.severity === 'high'
-                  ? 'bg-red-50 dark:bg-red-950/30 border-red-300 dark:border-red-800/60 text-red-950 dark:text-red-200'
+                  ? 'bg-risk-tint border-risk-line text-slate-900 dark:text-red-100'
                   : 'bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800/60 text-amber-950 dark:text-amber-200'
               }`}
             >
@@ -179,7 +179,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
                   <div
                     className={`p-2 rounded-xl ${
                       inter.severity === 'high' 
-                        ? 'bg-red-200 dark:bg-red-900/50 text-red-700 dark:text-red-300' 
+                        ? 'bg-red-100 dark:bg-red-500/15 text-red-600 dark:text-red-400' 
                         : 'bg-amber-200 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300'
                     }`}
                   >
@@ -315,7 +315,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
           <div className="flex items-end">
             <button
               type="submit"
-              className="w-full py-2.5 px-4 bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-xs rounded-xl shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2"
+              className="w-full py-2.5 px-4 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-xl shadow-lg transition-all cursor-pointer flex items-center justify-center gap-2"
             >
               <Search className="w-4 h-4" />
               <span>فحص التفاعل الآن</span>

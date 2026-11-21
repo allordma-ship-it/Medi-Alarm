@@ -6,9 +6,9 @@
    Clinical high-contrast colour system (Notfallguru-style)
    Semantic accents → Tailwind palettes, so every existing class follows:
      teal / blue / sky   = Primary · next intake · actions      #1E88E5
-     emerald / green     = Taken · adherence OK · refilled      #00897B
-     amber / orange      = Warning · refill soon · HINWEIS      #FB8C00
-     red / rose          = Missed · danger · severe interaction #E53935
+     emerald / green     = Confirm action · taken               #0D9488
+     amber / orange      = Overdue · refill soon (Tailwind)     #F59E0B
+     red / rose          = Missed · high-risk (Tailwind)        #DC2626
    ========================================================================== */
 @theme {
   /* Primary — Material Blue (600 = #1E88E5) */
@@ -25,35 +25,48 @@
   --color-sky-600: #1E88E5;  --color-sky-700: #1976D2;  --color-sky-800: #1565C0;
   --color-sky-900: #0D47A1;  --color-sky-950: #0A2E66;
 
-  /* Taken / OK — Material Teal (600 = #00897B) */
-  --color-emerald-50: #E0F2F1;  --color-emerald-100: #B2DFDB; --color-emerald-200: #80CBC4;
-  --color-emerald-300: #4DB6AC; --color-emerald-400: #26A69A; --color-emerald-500: #009688;
-  --color-emerald-600: #00897B; --color-emerald-700: #00796B; --color-emerald-800: #00695C;
-  --color-emerald-900: #004D40; --color-emerald-950: #00302A;
-  --color-green-50: #E0F2F1;    --color-green-100: #B2DFDB;   --color-green-200: #80CBC4;
-  --color-green-300: #4DB6AC;   --color-green-400: #26A69A;   --color-green-500: #009688;
-  --color-green-600: #00897B;   --color-green-700: #00796B;   --color-green-800: #00695C;
-  --color-green-900: #004D40;   --color-green-950: #00302A;
+  /* Taken / OK / main confirm action — medical emerald (600 = #0D9488) */
+  --color-emerald-50: #F0FDFA;
+  --color-emerald-100: #CCFBF1;
+  --color-emerald-200: #99F6E4;
+  --color-emerald-300: #5EEAD4;
+  --color-emerald-400: #2DD4BF;
+  --color-emerald-500: #14B8A6;
+  --color-emerald-600: #0D9488;
+  --color-emerald-700: #0F766E;
+  --color-emerald-800: #115E59;
+  --color-emerald-900: #134E4A;
+  --color-emerald-950: #042F2E;
+  --color-green-50: #F0FDFA;
+  --color-green-100: #CCFBF1;
+  --color-green-200: #99F6E4;
+  --color-green-300: #5EEAD4;
+  --color-green-400: #2DD4BF;
+  --color-green-500: #14B8A6;
+  --color-green-600: #0D9488;
+  --color-green-700: #0F766E;
+  --color-green-800: #115E59;
+  --color-green-900: #134E4A;
+  --color-green-950: #042F2E;
 
-  /* Warning — Material Orange (600 = #FB8C00) */
-  --color-amber-50: #FFF3E0;  --color-amber-100: #FFE0B2; --color-amber-200: #FFCC80;
-  --color-amber-300: #FFB74D; --color-amber-400: #FFA726; --color-amber-500: #FF9800;
-  --color-amber-600: #FB8C00; --color-amber-700: #F57C00; --color-amber-800: #EF6C00;
-  --color-amber-900: #E65100; --color-amber-950: #5C2400;
-  --color-orange-50: #FFF3E0;  --color-orange-100: #FFE0B2; --color-orange-200: #FFCC80;
-  --color-orange-300: #FFB74D; --color-orange-400: #FFA726; --color-orange-500: #FF9800;
-  --color-orange-600: #FB8C00; --color-orange-700: #F57C00; --color-orange-800: #EF6C00;
-  --color-orange-900: #E65100; --color-orange-950: #5C2400;
+  /* Amber / orange / red / rose: Tailwind defaults
+     (warning #F59E0B · text #B45309 · tint #FEF3C7 · danger #DC2626) */
 
-  /* Danger / Missed — Material Red (600 = #E53935) */
-  --color-red-50: #FFEBEE;  --color-red-100: #FFCDD2; --color-red-200: #EF9A9A;
-  --color-red-300: #E57373; --color-red-400: #EF5350; --color-red-500: #F44336;
-  --color-red-600: #E53935; --color-red-700: #D32F2F; --color-red-800: #C62828;
-  --color-red-900: #B71C1C; --color-red-950: #5F0E0E;
-  --color-rose-50: #FFEBEE;  --color-rose-100: #FFCDD2; --color-rose-200: #EF9A9A;
-  --color-rose-300: #E57373; --color-rose-400: #EF5350; --color-rose-500: #F44336;
-  --color-rose-600: #E53935; --color-rose-700: #D32F2F; --color-rose-800: #C62828;
-  --color-rose-900: #B71C1C; --color-rose-950: #5F0E0E;
+  /* Semantic tokens (60-30-10 system) — light values; dark values in html.dark */
+  --color-canvas: #F6F8FB;        /* BackgroundMain */
+  --color-surface: #FFFFFF;       /* SurfaceCard */
+  --color-line: #E2E8F0;          /* CardBorder */
+  --color-action: #0D9488;        /* ActionGreen — "أخذت الجرعة" */
+  --color-action-hover: #0F766E;
+  --color-mint: #2DD4BF;          /* AccentMint — progress & highlights */
+  --color-chip: #F1F5F9;          /* ChipNeutralBg */
+  --color-chip-fg: #475569;       /* ChipNeutralContent */
+  --color-muted: #64748B;         /* TextSecondary */
+  --color-taken: #10B981;         /* status stripe: taken */
+  --color-overdue: #F59E0B;       /* status stripe: overdue */
+  --color-risk-tint: #FFF5F5;     /* high-risk card */
+  --color-risk-line: #FEB2B2;
+  --color-slate-50: #F6F8FB;
 }
 
 @layer base {
@@ -65,35 +78,51 @@
 
     /* Semantic accents */
     --accent-primary: #1E88E5;
-    --accent-taken: #00897B;
-    --accent-warning: #FB8C00;
-    --accent-danger: #E53935;
+    --accent-taken: #10B981;
+    --accent-action: #0D9488;
+    --accent-mint: #2DD4BF;
+    --accent-warning: #F59E0B;
+    --accent-danger: #DC2626;
 
     /* Daylight mode (high contrast) */
-    --surface-canvas: #F8FAFC;
+    --surface-canvas: #F6F8FB;
     --surface-card: #FFFFFF;
     --surface-elevated: #F1F5F9;
-    --border-subtle: #CBD5E1;
+    --border-subtle: #E2E8F0;
     --text-primary: #0F172A;
-    --text-secondary: #475569;
+    --text-secondary: #64748B;
   }
 
-  /* Night-shift mode: deep charcoal-slate, never pure #000 (no OLED smearing) */
+  /* Dark mode: OLED-friendly #121212 base (never pure #000) */
   html.dark {
     color-scheme: dark;
-    --surface-canvas: #0F1419;
-    --surface-card: #171E26;
-    --surface-elevated: #1F2833;
-    --border-subtle: #2B3642;
+    --surface-canvas: #121212;
+    --surface-card: #1E222B;
+    --surface-elevated: #262C38;
+    --border-subtle: #2D3340;
+
+    /* Dark values of the semantic tokens */
+    --color-canvas: #121212;
+    --color-surface: #1E222B;
+    --color-line: #2D3340;
+    --color-action: #14B8A6;
+    --color-action-hover: #0D9488;
+    --color-chip: #262C38;
+    --color-chip-fg: #CBD5E1;
+    --color-muted: #94A3B8;
+    --color-risk-tint: rgba(220, 38, 38, 0.10);
+    --color-risk-line: rgba(254, 178, 178, 0.35);
+    --color-teal-600: #3B82F6;   /* PrimaryBlue (dark) */
+    --color-blue-600: #3B82F6;
     --text-primary: #F1F5F9;
     --text-secondary: #94A3B8;
 
     /* Re-map the slate scale so all existing dark: classes land on the tokens */
-    --color-slate-950: #0F1419;
-    --color-slate-900: #171E26;
-    --color-slate-800: #1F2833;
-    --color-slate-700: #2B3642;
-    --color-slate-600: #3A4654;
+    --color-slate-950: #121212;
+    --color-slate-900: #1E222B;
+    --color-slate-800: #262C38;
+    --color-slate-700: #2D3340;
+    --color-slate-600: #3A4150;
   }
 
   body {
@@ -166,14 +195,14 @@
 
   html.dark .bg-emerald-50,
   html.dark .bg-green-50 {
-    background-color: rgba(0, 137, 123, 0.18) !important;
-    color: #4DB6AC !important;
-    border-color: rgba(0, 137, 123, 0.4) !important;
+    background-color: rgba(13, 148, 136, 0.18) !important;
+    color: #5EEAD4 !important;
+    border-color: rgba(20, 184, 166, 0.4) !important;
   }
   html.dark .bg-emerald-100,
   html.dark .bg-green-100 {
-    background-color: rgba(0, 137, 123, 0.26) !important;
-    color: #80CBC4 !important;
+    background-color: rgba(13, 148, 136, 0.26) !important;
+    color: #99F6E4 !important;
   }
 
   html.dark .text-teal-950,
@@ -189,33 +218,33 @@
   html.dark .text-emerald-800,
   html.dark .text-emerald-700,
   html.dark .text-emerald-600 {
-    color: #4DB6AC !important;
+    color: #5EEAD4 !important;
   }
 
   html.dark .bg-amber-50,
   html.dark .bg-orange-50 {
-    background-color: rgba(251, 140, 0, 0.14) !important;
-    color: #FFB74D !important;
-    border-color: rgba(251, 140, 0, 0.38) !important;
+    background-color: rgba(245, 158, 11, 0.14) !important;
+    color: #FCD34D !important;
+    border-color: rgba(245, 158, 11, 0.38) !important;
   }
 
   html.dark .bg-amber-100,
   html.dark .bg-orange-100 {
-    background-color: rgba(251, 140, 0, 0.22) !important;
-    color: #FFCC80 !important;
+    background-color: rgba(245, 158, 11, 0.22) !important;
+    color: #FDE68A !important;
   }
 
   html.dark .text-amber-900,
   html.dark .text-amber-800,
   html.dark .text-amber-700 {
-    color: #FFB74D !important;
+    color: #FCD34D !important;
   }
 
   html.dark .bg-red-50,
   html.dark .bg-rose-50 {
-    background-color: rgba(229, 57, 53, 0.15) !important;
-    color: #EF5350 !important;
-    border-color: rgba(229, 57, 53, 0.4) !important;
+    background-color: rgba(220, 38, 38, 0.15) !important;
+    color: #F87171 !important;
+    border-color: rgba(220, 38, 38, 0.4) !important;
   }
 
   html.dark .bg-purple-50 {
@@ -264,6 +293,11 @@
     color: #7C8A9C !important;
   }
 
+  /* Neutral chips keep neutral icons in dark mode too */
+  html.dark .bg-chip svg {
+    color: var(--color-chip-fg) !important;
+  }
+
   /* Solid action buttons keep white text on the accent in both modes */
   .bg-teal-600, .bg-blue-600, .bg-emerald-600, .bg-red-600, .bg-rose-600 {
     color: #ffffff;
@@ -304,5 +338,5 @@
 }
 
 html.dark ::-webkit-scrollbar-thumb {
-  background: #2B3642;
+  background: #2D3340;
 }

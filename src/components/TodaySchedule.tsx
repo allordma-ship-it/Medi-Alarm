@@ -437,27 +437,28 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
     return (
       <div
         key={`${slot.medication.id}-${slot.time}`}
-        className={`rounded-3xl p-5 border transition-all shadow-xs hover:shadow-md relative overflow-hidden flex flex-col justify-between ${
-          slot.isDue
-            ? 'bg-emerald-50/50 dark:bg-emerald-950/30 border-emerald-400 dark:border-emerald-600 ring-2 ring-emerald-500/20'
-            : slot.timingState === 'delayed'
-            ? 'bg-amber-50/40 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700'
-            : slot.isApproaching
-            ? 'bg-gradient-to-b from-amber-50/25 via-white to-white dark:from-amber-950/20 dark:via-slate-900 dark:to-slate-900 border-amber-300 dark:border-amber-700/80 ring-1 ring-amber-400/30'
-            : 'bg-white dark:bg-slate-900 border-slate-200/90 dark:border-slate-800'
-        }`}
+        className="rounded-3xl p-5 ps-6 bg-surface border border-line shadow-[0_2px_6px_rgba(15,23,42,0.06)] hover:shadow-md transition-all relative overflow-hidden flex flex-col justify-between"
       >
+        {/* 4dp status bar on the start edge (right in RTL): amber overdue · emerald taken · blue due/soon */}
         <div
-          className="absolute top-0 right-0 left-0 h-1.5"
-          style={{ backgroundColor: slot.medication.color || '#059669' }}
+          className="absolute inset-y-0 start-0 w-1"
+          style={{
+            backgroundColor: slot.log?.status === 'taken'
+              ? 'var(--color-taken)'
+              : slot.timingState === 'delayed'
+              ? 'var(--color-overdue)'
+              : slot.isDue || slot.isApproaching
+              ? 'var(--color-teal-600)'
+              : 'var(--color-line)',
+          }}
         />
 
         <div className="space-y-4">
           {/* Row 1: Time on right ↔ Status on left */}
           <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg text-slate-700 dark:text-slate-200">
-                <Clock className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <div className="p-1.5 bg-chip rounded-lg text-chip-fg">
+                <Clock className="w-4 h-4" />
               </div>
               <span className="font-mono text-base font-black text-slate-900 dark:text-white tracking-tight">
                 {formatDisplayTime(slot.time)}
@@ -466,25 +467,25 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
 
             <div>
               {slot.timingState === 'due_now' && (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white shadow-xs animate-pulse">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-teal-600 text-white shadow-xs">
                   <span className="w-2 h-2 rounded-full bg-white animate-ping" />
                   <span>في موعدها (حان الآن)</span>
                 </span>
               )}
               {slot.timingState === 'delayed' && (
-                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950/50 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700">
-                  <AlertCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-700/40 dark:border-amber-500/40">
+                  <AlertCircle className="w-3.5 h-3.5" />
                   <span>متأخرة عن الموعد</span>
                 </span>
               )}
               {slot.timingState === 'upcoming' && (
                 slot.isApproaching ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700 animate-pulse">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-700/40 dark:border-amber-500/40">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping" />
                     <span>متبقي {slot.diffMinutes} دقيقة</span>
                   </span>
                 ) : (
-                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-medium bg-chip text-chip-fg">
                     <span>موعد قادم</span>
                   </span>
                 )
@@ -503,7 +504,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
               </p>
             </div>
 
-            <div className="w-28 h-9 flex items-center justify-center gap-1.5 px-2 bg-slate-100 dark:bg-slate-800 rounded-xl text-xs font-bold text-slate-800 dark:text-slate-200 shrink-0 border border-slate-200/80 dark:border-slate-700">
+            <div className="w-28 h-9 flex items-center justify-center gap-1.5 px-2 bg-chip rounded-xl text-xs font-bold text-chip-fg shrink-0 [&_svg]:text-chip-fg">
               <RenderMedFormIcon form={slot.medication.form} />
               <span className="truncate">{formLabel}</span>
             </div>
@@ -511,22 +512,22 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
 
           {/* Row 3: Dosage on right ↔ Food instructions on left */}
           <div className="flex items-center justify-between gap-3 pt-1 text-xs">
-            <div className="flex items-center gap-1 text-slate-700 dark:text-slate-300 font-semibold bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
+            <div className="flex items-center gap-1 text-chip-fg font-semibold bg-chip px-2.5 py-1 rounded-lg">
               <span>الجرعة:</span>
-              <span className="font-mono text-emerald-800 dark:text-emerald-300 font-bold">
+              <span className="font-mono text-slate-900 dark:text-slate-100 font-bold">
                 {slot.medication.doseCount} × {slot.medication.strengthAmount} {slot.medication.strengthUnit}
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 text-slate-600 dark:text-slate-300 bg-slate-50 dark:bg-slate-800/80 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700">
-              <Utensils className="w-3 h-3 text-[#1E88E5] dark:text-[#64B5F6]" />
+            <div className="flex items-center gap-1.5 text-chip-fg bg-chip px-2.5 py-1 rounded-lg">
+              <Utensils className="w-3 h-3" />
               <span className="font-medium">{getFoodInstructionLabel(slot.medication.instructions)}</span>
             </div>
           </div>
 
           {/* Visual Live Countdown Timer for Approaching Dose */}
           {slot.isApproaching && slot.timingState === 'upcoming' && (
-            <div className="rounded-2xl p-3.5 bg-gradient-to-r from-amber-500/10 via-teal-500/10 to-[#64B5F6]/15 dark:from-amber-950/40 dark:via-teal-950/30 dark:to-[#64B5F6]/20 border-2 border-[#64B5F6]/60 dark:border-[#64B5F6]/40 shadow-xs space-y-2.5 animate-in fade-in duration-300">
+            <div className="rounded-2xl p-3.5 bg-chip border border-line space-y-2.5 animate-in fade-in duration-300">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-[#64B5F6]/20 dark:bg-[#64B5F6]/25 text-[#1E88E5] dark:text-[#64B5F6] shrink-0 border border-[#64B5F6]/50">
@@ -577,7 +578,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
                 </div>
                 <div className="h-1.5 sm:h-2 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden border border-slate-200 dark:border-slate-700 p-0.2">
                   <div
-                    className="h-full bg-gradient-to-r from-amber-400 via-[#1E88E5] to-[#64B5F6] rounded-full transition-all duration-1000 ease-linear shadow-xs"
+                    className="h-full bg-mint rounded-full transition-all duration-1000 ease-linear"
                     style={{ width: `${slot.progressPercent}%` }}
                   />
                 </div>
@@ -625,12 +626,12 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
           })()}
         </div>
 
-        {/* Row 4: Take Dose in green, Skip in green outline */}
+        {/* Row 4: Take Dose (ActionGreen) · Skip (neutral outline) */}
         <div className="pt-4 mt-3 border-t border-slate-100 dark:border-slate-800 flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => handleTake(slot.medication.id, slot.time)}
-            className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-bold text-xs sm:text-sm shadow-md shadow-emerald-600/20 active:scale-[0.98] transition-all cursor-pointer"
+            className="flex-1 flex items-center justify-center gap-2 py-3 px-4 bg-action hover:bg-action-hover text-white rounded-2xl font-bold text-xs sm:text-sm shadow-xs active:scale-[0.98] transition-all cursor-pointer"
           >
             <Check className="w-4 h-4 stroke-[3]" />
             <span>أخذت الجرعة</span>
@@ -645,7 +646,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
                 medName: slot.medication.name,
               })
             }
-            className="py-3 px-5 border-2 border-emerald-600 dark:border-emerald-500 text-emerald-700 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 active:scale-[0.98] rounded-2xl font-bold text-xs sm:text-sm transition-all cursor-pointer"
+            className="py-3 px-5 border border-slate-300 dark:border-line text-muted hover:bg-chip active:scale-[0.98] rounded-2xl font-bold text-xs sm:text-sm transition-all cursor-pointer"
           >
             تخطي
           </button>
@@ -665,7 +666,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
         - In Light Mode: Green gradient header matching exact primary blue (#1E88E5)
         - In Dark Mode: Seamlessly dark like rest of dark mode (بوضع الليلي بيروح اللون الاخضر بالرئيسية بيصير متل باقي الوضع الليلي)
       */}
-      <div className="w-full bg-gradient-to-br from-[#1565C0] via-[#1E88E5] to-[#42A5F5] dark:from-slate-900 dark:via-slate-900 dark:to-slate-950 text-white shadow-md border-b-2 border-teal-950/30 dark:border-slate-800 pt-[max(0.75rem,env(safe-area-inset-top,0px))] transition-colors">
+      <div className="w-full bg-gradient-to-br from-[#1E88E5] to-[#1565C0] dark:from-[#0F294A] dark:to-[#163A63] text-white shadow-md border-b-2 border-teal-950/30 dark:border-slate-800 pt-[max(0.75rem,env(safe-area-inset-top,0px))] transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-3 sm:pt-2.5 sm:pb-3.5">
           {/* Row 1: Profile info, App Icon & Quick tools */}
           <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-white/20 dark:border-slate-800">
@@ -713,7 +714,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
           {/* Row 2: Two Compact Tiles across width with same height as daily adherence */}
           <div className="grid grid-cols-2 gap-2 sm:gap-3 w-full mt-2">
             {/* Tile 1: Date & Day */}
-            <div className="bg-white/95 dark:bg-slate-800/90 backdrop-blur-xs rounded-xl px-2.5 sm:px-3.5 py-1.5 shadow-sm border border-emerald-500/30 dark:border-slate-700 flex items-center justify-between min-h-[38px] sm:min-h-[42px] transition-colors">
+            <div className="bg-white dark:bg-white/10 rounded-xl px-2.5 sm:px-3.5 py-1.5 shadow-sm border border-white/70 dark:border-white/10 flex items-center justify-between min-h-[38px] sm:min-h-[42px] transition-colors">
               <div className="flex items-center gap-2 min-w-0">
                 <div className="p-1 bg-emerald-50 dark:bg-slate-700 rounded-lg text-emerald-600 dark:text-emerald-400 shrink-0">
                   <CalendarIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" />
@@ -728,7 +729,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
             </div>
 
             {/* Tile 2: Weekly Adherence */}
-            <div className="bg-white/95 dark:bg-slate-800/90 backdrop-blur-xs rounded-xl px-2.5 sm:px-3.5 py-1.5 shadow-sm border border-emerald-500/30 dark:border-slate-700 flex items-center justify-between min-h-[38px] sm:min-h-[42px] transition-colors">
+            <div className="bg-white dark:bg-white/10 rounded-xl px-2.5 sm:px-3.5 py-1.5 shadow-sm border border-white/70 dark:border-white/10 flex items-center justify-between min-h-[38px] sm:min-h-[42px] transition-colors">
               <div className="flex items-center gap-2 min-w-0">
                 {/* Compact Donut gauge */}
                 <div className="relative w-5 h-5 sm:w-6 sm:h-6 flex items-center justify-center shrink-0">
@@ -741,7 +742,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
                       d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                     />
                     <path
-                      className="text-emerald-600 dark:text-emerald-400 transition-all duration-700 ease-out"
+                      className="text-mint transition-all duration-700 ease-out"
                       strokeDasharray={`${weeklyAdherence}, 100`}
                       strokeWidth="3.5"
                       strokeLinecap="round"
@@ -750,7 +751,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
                       d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
                     />
                   </svg>
-                  <span className="absolute font-black text-[7px] sm:text-[8px] font-mono text-emerald-800 dark:text-emerald-400">
+                  <span className="absolute font-black text-[7px] sm:text-[8px] font-mono text-teal-700 dark:text-mint">
                     {weeklyAdherence}%
                   </span>
                 </div>
@@ -765,7 +766,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
           </div>
 
           {/* Row 3: Daily Adherence Box underneath them */}
-          <div className="w-full mt-2 bg-white/95 dark:bg-slate-800/90 backdrop-blur-xs border border-emerald-500/30 dark:border-slate-700 rounded-xl px-2.5 sm:px-3.5 py-1.5 shadow-sm transition-colors">
+          <div className="w-full mt-2 bg-white dark:bg-white/10 border border-white/70 dark:border-white/10 rounded-xl px-2.5 sm:px-3.5 py-1.5 shadow-sm transition-colors">
             <div className="flex items-center justify-between text-[11px] sm:text-xs font-bold text-slate-800 dark:text-slate-200 mb-1">
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
@@ -782,9 +783,9 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
             </div>
 
             {/* Horizontal Progress Bar filling horizontally */}
-            <div className="h-1.5 sm:h-2 w-full bg-emerald-100 dark:bg-slate-700 rounded-full p-0.2 overflow-hidden border border-emerald-200 dark:border-slate-600">
+            <div className="h-1.5 sm:h-2 w-full bg-chip rounded-full overflow-hidden">
               <div
-                className="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-700 ease-out shadow-xs"
+                className="h-full bg-mint rounded-full transition-all duration-700 ease-out"
                 style={{ width: `${Math.max(todayTotalCount === 0 ? 100 : 0, dailyAdherence)}%` }}
               />
             </div>
@@ -797,7 +798,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
 
       {/* Smart Low-Stock Reminder Card (< 3 doses remaining) */}
       {lowStockMeds.length > 0 && (
-        <div className="bg-gradient-to-r from-amber-500/10 via-rose-500/10 to-amber-500/10 dark:from-amber-950/40 dark:via-rose-950/30 dark:to-amber-950/40 rounded-3xl p-4 sm:p-5 border-2 border-amber-300 dark:border-amber-700/70 shadow-sm space-y-3 animate-in fade-in duration-300">
+        <div className="relative overflow-hidden bg-surface rounded-3xl p-4 sm:p-5 ps-5 sm:ps-6 border border-line border-s-4 border-s-overdue shadow-[0_2px_6px_rgba(15,23,42,0.06)] space-y-3 animate-in fade-in duration-300">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-amber-500/20 dark:bg-amber-900/50 border border-amber-400 dark:border-amber-700 flex items-center justify-center text-amber-700 dark:text-amber-300 shrink-0">
@@ -836,7 +837,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
               return (
                 <div
                   key={med.id}
-                  className="bg-white/95 dark:bg-slate-900/95 rounded-2xl p-3 border border-amber-200/90 dark:border-amber-900/50 flex flex-col justify-between gap-2.5 shadow-2xs hover:shadow-xs transition-all"
+                  className="bg-chip rounded-2xl p-3 border border-line flex flex-col justify-between gap-2.5 shadow-2xs hover:shadow-xs transition-all"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2 min-w-0">
@@ -927,18 +928,18 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
         <>
           {/* Approaching Doses Countdown Spotlight Banner */}
           {approachingSlots.length > 0 && (
-            <div className="bg-gradient-to-r from-amber-500/10 via-emerald-500/10 to-teal-500/10 dark:from-amber-950/40 dark:via-emerald-950/20 dark:to-teal-950/30 rounded-3xl p-4 sm:p-5 border-2 border-amber-300/80 dark:border-amber-700/70 shadow-sm space-y-3 animate-in fade-in duration-300">
+            <div className="relative overflow-hidden bg-surface rounded-3xl p-4 sm:p-5 ps-5 sm:ps-6 border border-line border-s-4 border-s-teal-600 shadow-[0_2px_6px_rgba(15,23,42,0.06)] space-y-3 animate-in fade-in duration-300">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-amber-500/20 dark:bg-amber-900/60 border border-amber-400/60 flex items-center justify-center text-amber-700 dark:text-amber-300 shrink-0">
-                    <Timer className="w-5 h-5 text-amber-600 dark:text-amber-400 animate-pulse" />
+                  <div className="w-10 h-10 rounded-2xl bg-teal-50 flex items-center justify-center text-teal-600 dark:text-teal-300 shrink-0">
+                    <Timer className="w-5 h-5 text-teal-600 dark:text-teal-300" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
                         مؤقت العد التنازلي للجرعات المقتربة
                       </h3>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500 text-slate-950 animate-pulse">
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-teal-600 text-white">
                         {approachingSlots.length} {approachingSlots.length === 1 ? 'جرعة قريبة' : 'جرعات قريبة'}
                       </span>
                     </div>
@@ -950,10 +951,10 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
                 {approachingSlots.map(slot => (
                   <div
                     key={`spotlight-${slot.medication.id}-${slot.time}`}
-                    className="bg-white/95 dark:bg-slate-900/95 rounded-2xl p-3 border border-amber-200/90 dark:border-amber-900/60 flex items-center justify-between gap-3 shadow-2xs hover:shadow-xs transition-all"
+                    className="bg-chip rounded-2xl p-3 border border-line flex items-center justify-between gap-3 shadow-2xs hover:shadow-xs transition-all"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="p-1.5 bg-amber-50 dark:bg-amber-950/60 rounded-xl shrink-0">
+                      <div className="p-1.5 bg-surface rounded-xl shrink-0">
                         <RenderMedFormIcon form={slot.medication.form} />
                       </div>
                       <div className="min-w-0">
@@ -988,7 +989,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
             </h2>
 
             {/* Filter Tabs by Period */}
-            <div className="flex items-center gap-1 p-1 bg-white dark:bg-slate-900 rounded-2xl border border-slate-200 dark:border-slate-800 shadow-xs text-xs font-bold transition-colors">
+            <div className="flex items-center gap-1.5 text-xs font-bold">
               {[
                 { id: 'all', label: 'الكل' },
                 { id: 'morning', label: 'الصباح' },
@@ -999,10 +1000,10 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
                 <button
                   key={tab.id}
                   onClick={() => setSelectedPeriod(tab.id as any)}
-                  className={`px-3 py-1.5 rounded-xl transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-xl border transition-all cursor-pointer ${
                     selectedPeriod === tab.id
-                      ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
+                      ? 'bg-teal-600 border-teal-600 text-white shadow-xs'
+                      : 'bg-surface border-line text-chip-fg hover:bg-chip'
                   }`}
                 >
                   {tab.label}

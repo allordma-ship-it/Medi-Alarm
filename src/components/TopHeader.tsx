@@ -43,12 +43,12 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             onClick={onOpenDriveModal}
             className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
               isDriveConnected
-                ? 'bg-[#64B5F6]/15 dark:bg-[#64B5F6]/20 text-[#1E88E5] dark:text-[#64B5F6] border-[#64B5F6]/30 hover:bg-[#64B5F6]/25'
+                ? 'bg-[#64B5F6]/15 dark:bg-[#64B5F6]/20 text-chip-fg border-[#64B5F6]/30 hover:bg-[#64B5F6]/25'
                 : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-200'
             }`}
             title="مزامنة Google Drive"
           >
-            <Cloud className="w-3.5 h-3.5 text-[#1E88E5] dark:text-[#64B5F6]" />
+            <Cloud className="w-3.5 h-3.5 text-chip-fg" />
             <span className="hidden sm:inline">
               {isDriveConnected ? 'Drive متصل' : 'نسخ احتياطي'}
             </span>
@@ -62,7 +62,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             title={soundEnabled ? 'كتم التنبيهات الصوتية' : 'تفعيل التنبيهات الصوتية'}
           >
             {soundEnabled ? (
-              <Volume2 className="w-4 h-4 text-[#1E88E5] dark:text-[#64B5F6]" />
+              <Volume2 className="w-4 h-4 text-chip-fg" />
             ) : (
               <VolumeX className="w-4 h-4 text-slate-400" />
             )}
@@ -76,7 +76,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer hover:rotate-45"
               title="إعدادات الحساب"
             >
-              <Settings className="w-4 h-4 text-[#1E88E5] dark:text-[#64B5F6]" />
+              <Settings className="w-4 h-4 text-chip-fg" />
             </button>
           )}
         </div>
