@@ -165,18 +165,6 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
     }
   };
 
-  const greeting = useMemo(() => {
-    const hour = new Date().getHours();
-    const name = userProfile.name?.trim();
-    const suffix = name ? `، ${name}` : '';
-    if (hour >= 4 && hour < 12) {
-      return `صباح الخير${suffix}`;
-    } else if (hour >= 12 && hour < 17) {
-      return `طاب يومك${suffix}`;
-    } else {
-      return `مساء الخير${suffix}`;
-    }
-  }, [userProfile.name]);
 
   // Live 1-second timer state for real-time countdown
   const [currentTime, setCurrentTime] = useState<Date>(() => new Date());
@@ -187,6 +175,21 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
     }, 1000);
     return () => clearInterval(timer);
   }, []);
+
+  // Follows the live clock (the app may stay open in the background for hours)
+  const currentHour = currentTime.getHours();
+  const greeting = useMemo(() => {
+    const hour = currentHour;
+    const name = userProfile.name?.trim();
+    const suffix = name ? `، ${name}` : '';
+    if (hour >= 4 && hour < 12) {
+      return `صباح الخير${suffix}`;
+    } else if (hour >= 12 && hour < 17) {
+      return `طاب يومك${suffix}`;
+    } else {
+      return `مساء الخير${suffix}`;
+    }
+  }, [userProfile.name, currentHour]);
 
   // Derived from the ticking clock so the schedule rolls over correctly at midnight
   const todayStr = toLocalDateStr(currentTime);
