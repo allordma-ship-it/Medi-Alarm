@@ -34,6 +34,7 @@ import { ConfirmModal } from './components/ConfirmModal';
 import { ImagePreviewModal } from './components/ImagePreviewModal';
 import { FullScreenAlarmModal } from './components/FullScreenAlarmModal';
 import { SmartLowStockModal } from './components/SmartLowStockModal';
+import { tr } from './i18n';
 
 export default function App() {
   const [medications, setMedications] = useState<Medication[]>([]);
@@ -296,8 +297,8 @@ export default function App() {
 
       if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
         try {
-          new Notification('تنبيه ذكي: اقتراب نفاد المخزون ⚠️', {
-            body: `يتبقى أقل من 3 جرعات فقط (${remainingDoses <= 0 ? 'نفد المخزون' : remainingDoses === 1 ? 'جرعة واحدة فقط' : 'جرعتان فقط'}) من دواء "${med.name}". احرص على طلب عبوة جديدة الآن لتفادي انقطاع العلاج.`,
+          new Notification(tr('تنبيه ذكي: اقتراب نفاد المخزون ⚠️'), {
+            body: tr(`يتبقى أقل من 3 جرعات فقط (${remainingDoses <= 0 ? 'نفد المخزون' : remainingDoses === 1 ? 'جرعة واحدة فقط' : 'جرعتان فقط'}) من دواء "${med.name}". احرص على طلب عبوة جديدة الآن لتفادي انقطاع العلاج.`),
             icon: '/favicon.ico',
           });
         } catch (e) {

@@ -26,6 +26,7 @@ import { soundService } from '../services/sound';
 import { SmartLowStockModal } from './SmartLowStockModal';
 import { AppIcon } from './AppIcon';
 import { toLocalDateStr, daysAgoStr, isScheduledOn } from '../utils/date';
+import { uiLocale, isEnglish } from '../i18n';
 
 interface TodayScheduleProps {
   medications: Medication[];
@@ -153,7 +154,12 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
   }, [medications]);
 
   const handleCopyPharmacyOrder = (med: Medication) => {
-    const text = `السلام عليكم، أود طلب عبوة جديدة من دواء:
+    const text = isEnglish()
+      ? `Hello, I would like to order a new pack of:
+- Name: ${med.name} ${med.genericName ? `(${med.genericName})` : ''}
+- Strength: ${med.strengthAmount} ${med.strengthUnit}
+- Quantity: one full pack`
+      : `السلام عليكم، أود طلب عبوة جديدة من دواء:
 - الاسم: ${med.name} ${med.genericName ? `(${med.genericName})` : ''}
 - العيار: ${med.strengthAmount} ${med.strengthUnit}
 - الكمية المطلوبة: عبوة كاملة`;
@@ -649,8 +655,8 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
   };
 
   const currentDateObj = new Date();
-  const dayNameStr = currentDateObj.toLocaleDateString('ar-EG', { weekday: 'long' });
-  const dateStr = currentDateObj.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long', year: 'numeric' });
+  const dayNameStr = currentDateObj.toLocaleDateString(uiLocale(), { weekday: 'long' });
+  const dateStr = currentDateObj.toLocaleDateString(uiLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
     <div className="pb-safe-content">

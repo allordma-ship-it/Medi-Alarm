@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import type { Medication, DoseLog, DoseStatus } from '../types/medication';
 import { toLocalDateStr, daysAgoStr } from '../utils/date';
+import { tr, uiLocale, isEnglish } from '../i18n';
 
 interface HistoryTrackerProps {
   medications: Medication[];
@@ -41,7 +42,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
     try {
       const [y, m, d] = selectedDate.split('-').map(Number);
       const dateObj = new Date(y, m - 1, d);
-      return dateObj.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' });
+      return dateObj.toLocaleDateString(uiLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
     } catch {
       return selectedDate;
     }
@@ -113,11 +114,11 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
   // Export logs to CSV
   const handleExportCSV = () => {
     if (doseLogs.length === 0) return;
-    const headers = 'اسم الدواء,تاريخ الجرعة,الموعد المجدول,وقت التناول الفعلي,الحالة,الجرعة,ملاحظات\n';
+    const headers = tr('اسم الدواء,تاريخ الجرعة,الموعد المجدول,وقت التناول الفعلي,الحالة,الجرعة,ملاحظات') + '\n';
     const rows = doseLogs.map(l => {
-      const statusText = l.status === 'taken' ? 'تم التناول' : l.status === 'skipped' ? 'تم التخطي' : 'فائتة';
-      const actualTime = l.takenAt ? new Date(l.takenAt).toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' }) : '-';
-      const notesClean = (l.notes || l.skippedReason || '').replace(/,/g, ' - ');
+      const statusText = tr(l.status === 'taken' ? 'تم التناول' : l.status === 'skipped' ? 'تم التخطي' : 'فائتة');
+      const actualTime = l.takenAt ? new Date(l.takenAt).toLocaleTimeString(uiLocale(), { hour: '2-digit', minute: '2-digit' }) : '-';
+      const notesClean = tr(l.notes || l.skippedReason || '').replace(/,/g, ' - ');
       return `"${l.medicationName}","${l.scheduledDate}","${l.scheduledTime}","${actualTime}","${statusText}","${l.dosageTaken}","${notesClean}"`;
     }).join('\n');
 
@@ -125,7 +126,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `سجل_جرعات_الأدوية_${toLocalDateStr()}.csv`;
+    a.download = isEnglish() ? `medication_dose_log_${toLocalDateStr()}.csv` : `سجل_جرعات_الأدوية_${toLocalDateStr()}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };

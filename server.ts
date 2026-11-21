@@ -37,7 +37,8 @@ async function start() {
       return res.status(400).json({ error: 'عدد الأدوية كبير جداً للتحليل.' });
     }
     try {
-      const report = await analyzeMedicationSafety(medications, apiKey);
+      const language = req.body?.language === 'en' ? 'en' : 'ar';
+      const report = await analyzeMedicationSafety(medications, apiKey, language);
       res.json(report);
     } catch (err) {
       console.error('AI safety analysis failed:', err);

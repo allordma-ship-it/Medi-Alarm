@@ -12,12 +12,16 @@ import {
   Moon, 
   Laptop,
   X,
-  ArrowRight
+  ArrowRight,
+  Languages,
 } from 'lucide-react';
 import type { UserProfile, RingtoneOption, AlertMethodOption, ThemeOption } from '../types/medication';
 import { soundService } from '../services/sound';
 import { applyTheme } from '../services/theme';
 import { AppIcon } from './AppIcon';
+import { getLanguage, setLanguage, type AppLanguage } from '../i18n';
+
+const currentLanguage = getLanguage();
 
 interface AccountProfileViewProps {
   userProfile: UserProfile;
@@ -135,7 +139,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
             title="خروج من حسابي"
           >
             <span>رجوع</span>
-            <ArrowRight className="w-4 h-4 rotate-180" />
+            <ArrowRight className="w-4 h-4 rotate-180 ltr:rotate-0" />
           </button>
         )}
       </div>
@@ -162,6 +166,38 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
               placeholder="اكتب اسمك"
               className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-emerald-500 rounded-2xl text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-800 cursor-text transition-all"
             />
+          </div>
+        </div>
+
+        {/* Language (applies immediately) */}
+        <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 transition-colors">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
+              <Languages className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+              <span>اللغة</span>
+            </h3>
+          </div>
+          <div className="grid grid-cols-2 gap-3" data-no-translate>
+            {([
+              { id: 'ar' as AppLanguage, title: 'العربية' },
+              { id: 'en' as AppLanguage, title: 'English' },
+            ]).map(l => {
+              const isSelected = currentLanguage === l.id;
+              return (
+                <button
+                  key={l.id}
+                  type="button"
+                  onClick={() => !isSelected && setLanguage(l.id)}
+                  className={`p-4 rounded-2xl border text-sm font-bold transition-all cursor-pointer ${
+                    isSelected
+                      ? 'border-teal-600 bg-teal-50 text-teal-800 dark:text-teal-300 ring-2 ring-teal-500/20'
+                      : 'border-slate-200 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/40 text-slate-800 dark:text-slate-200 hover:border-teal-400'
+                  }`}
+                >
+                  {l.title}
+                </button>
+              );
+            })}
           </div>
         </div>
 

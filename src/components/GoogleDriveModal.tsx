@@ -16,6 +16,7 @@ import { googleSignIn, logout, getAccessToken, initAuth } from '../services/auth
 import { saveBackupToDrive, downloadBackupFromDrive, findBackupFile, type DriveFileInfo } from '../services/googleDrive';
 import type { Medication, DoseLog, DriveBackupPayload } from '../types/medication';
 import { ConfirmModal } from './ConfirmModal';
+import { uiLocale } from '../i18n';
 
 interface GoogleDriveModalProps {
   isOpen: boolean;
@@ -287,7 +288,7 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
                       <p className="text-slate-600">
                         تم العثور على النسخة الأخيرة: {cloudFileInfo.name} — آخر تحديث:{' '}
                         <span className="font-medium text-slate-900">
-                          {new Date(cloudFileInfo.modifiedTime).toLocaleDateString('ar-EG', {
+                          {new Date(cloudFileInfo.modifiedTime).toLocaleDateString(uiLocale(), {
                             year: 'numeric',
                             month: 'short',
                             day: 'numeric',
@@ -349,7 +350,7 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
         isOpen={showRestoreConfirm}
         variant="warning"
         title="تأكيد استعادة النسخة الاحتياطية من Google Drive"
-        description={`هل أنت متأكد من رغبتك في استعادة النسخة الاحتياطية؟ سيؤدي هذا الإجراء إلى استبدال البيانات الحالية على هذا الجهاز ببيانات النسخة السحابية (${pendingRestorePayload?.medications.length || 0} دواء و ${pendingRestorePayload?.doseLogs.length || 0} سجل جرعات) المحفوظة بتاريخ ${pendingRestorePayload?.exportedAt ? new Date(pendingRestorePayload.exportedAt).toLocaleDateString('ar-EG') : ''}.`}
+        description={`هل أنت متأكد من رغبتك في استعادة النسخة الاحتياطية؟ سيؤدي هذا الإجراء إلى استبدال البيانات الحالية على هذا الجهاز ببيانات النسخة السحابية (${pendingRestorePayload?.medications.length || 0} دواء و ${pendingRestorePayload?.doseLogs.length || 0} سجل جرعات) المحفوظة بتاريخ ${pendingRestorePayload?.exportedAt ? new Date(pendingRestorePayload.exportedAt).toLocaleDateString(uiLocale()) : ''}.`}
         confirmLabel="نعم، استعد البيانات الآن"
         cancelLabel="إلغاء الأمر"
         onConfirm={executeRestore}

@@ -4,7 +4,7 @@ import type { Medication } from '../src/types/medication';
 /**
  * Server-side only: the Gemini API key never reaches the browser.
  */
-export async function analyzeMedicationSafety(medications: Medication[], apiKey: string) {
+export async function analyzeMedicationSafety(medications: Medication[], apiKey: string, language: 'ar' | 'en' = 'ar') {
   const ai = new GoogleGenAI({ apiKey });
 
   const medListString = medications
@@ -40,9 +40,14 @@ ${medListString}
 }
 `;
 
+  const languageNote =
+    language === 'en'
+      ? '\nIMPORTANT: Write every text value (summary, drugs, note, foodWarnings, timingAdvice, disclaimer) in English. Keep the "level" values exactly as the Arabic options listed above.\n'
+      : '';
+
   const response = await ai.models.generateContent({
     model: 'gemini-2.5-flash',
-    contents: prompt,
+    contents: prompt + languageNote,
     config: { responseMimeType: 'application/json' },
   });
 

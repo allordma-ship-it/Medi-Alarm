@@ -182,7 +182,7 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
             className="p-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-2xl transition-colors cursor-pointer flex items-center justify-center"
             title="الرجوع إلى صفحة أدويتي"
           >
-            <ArrowRight className="w-5 h-5" />
+            <ArrowRight className="w-5 h-5 ltr:rotate-180" />
           </button>
           <div>
             <h2 className="text-xl sm:text-2xl font-black text-slate-900">

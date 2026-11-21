@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications';
 import type { DoseLog, Medication } from '../types/medication';
 import { daysAgoStr, isScheduledOn } from '../utils/date';
+import { tr } from '../i18n';
 
 /**
  * Native Android reminders (APK only).
@@ -44,8 +45,8 @@ export async function initNativeNotifications(
 
     await LocalNotifications.createChannel({
       id: CHANNEL_ID,
-      name: 'تذكير مواعيد الأدوية',
-      description: 'تنبيهات مواعيد الجرعات',
+      name: tr('تذكير مواعيد الأدوية'),
+      description: tr('تنبيهات مواعيد الجرعات'),
       importance: 5,
       visibility: 1,
       vibration: true,
@@ -96,8 +97,8 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
           notifications.push({
             id: slotId(dateStr, med.id, time),
             channelId: CHANNEL_ID,
-            title: `⏰ حان موعد دواء ${med.name}`,
-            body: `الجرعة: ${med.doseCount} × ${med.strengthAmount} ${med.strengthUnit} — الساعة ${time}`,
+            title: tr(`⏰ حان موعد دواء ${med.name}`),
+            body: tr(`الجرعة: ${med.doseCount} × ${med.strengthAmount} ${med.strengthUnit} — الساعة ${time}`),
             schedule: { at, allowWhileIdle: true },
             extra: { medicationId: med.id, scheduledTime: time, date: dateStr },
             autoCancel: true,

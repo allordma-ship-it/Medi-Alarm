@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AlertTriangle, Package, Check, Copy, ShoppingBag, Plus, X } from 'lucide-react';
 import type { Medication } from '../types/medication';
+import { isEnglish } from '../i18n';
 
 interface SmartLowStockModalProps {
   isOpen: boolean;
@@ -35,7 +36,12 @@ export const SmartLowStockModal: React.FC<SmartLowStockModalProps> = ({
   };
 
   const handleCopyOrderText = () => {
-    const text = `السلام عليكم، أود طلب عبوة جديدة من دواء:
+    const text = isEnglish()
+      ? `Hello, I would like to order a new pack of:
+- Name: ${medication.name} ${medication.genericName ? `(${medication.genericName})` : ''}
+- Strength: ${medication.strengthAmount} ${medication.strengthUnit}
+- Quantity: one full pack (or 30 units)`
+      : `السلام عليكم، أود طلب عبوة جديدة من دواء:
 - الاسم: ${medication.name} ${medication.genericName ? `(${medication.genericName})` : ''}
 - العيار: ${medication.strengthAmount} ${medication.strengthUnit}
 - الكمية المطلوبة: عبوة كاملة (أو ما يعادل 30 وحدة)`;
