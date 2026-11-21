@@ -69,15 +69,15 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
   return (
     <div className="space-y-6 pb-24">
       {/* Mandatory Medical Disclaimer Banner */}
-      <div className="p-4 sm:p-5 rounded-3xl bg-amber-500/10 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 flex items-start gap-4 shadow-xs transition-colors">
-        <div className="p-2.5 bg-amber-500/20 dark:bg-amber-900/50 rounded-2xl text-amber-800 dark:text-amber-300 shrink-0 mt-0.5">
-          <ShieldAlert className="w-6 h-6" />
+      <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-s-4 border-s-amber-500 text-slate-700 dark:text-slate-300 flex items-start gap-4 shadow-xs transition-colors">
+        <div className="p-2 rounded-xl text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
+          <ShieldAlert className="w-5 h-5" />
         </div>
         <div className="text-xs sm:text-sm leading-relaxed">
-          <h4 className="font-bold text-amber-900 dark:text-amber-300 text-sm mb-1">
+          <h4 className="font-bold text-slate-900 dark:text-slate-100 text-sm mb-1">
             إخلاء مسؤولية وتنبيه طبي وقائي
           </h4>
-          <p className="text-amber-800/90 dark:text-amber-200/90">
+          <p className="text-slate-600 dark:text-slate-400">
             تنبيه: هذه الميزة تحذيرية واستطلاعية بهدف التوعية بالسلامة الدوائية ورصد الجرعات المرتفعة، 
             <strong>وليست بأي حال بديلاً عن المشورة الطبية المتخصصة أو توجيهات الطبيب والصيدلي</strong>. 
             لا تقم بتغيير جرعاتك أو إيقاف أي دواء دون مراجعة طبيبك المعالج مباشرة.
@@ -106,7 +106,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
               <span>لا توجد تفاعلات أو جرعات مفرطة مرصودة</span>
             </div>
           ) : (
-            <div className="flex items-center gap-2 px-4 py-2 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-2xl text-xs font-bold animate-pulse">
+            <div className="flex items-center gap-2 px-4 py-2 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-2xl text-xs font-bold">
               <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400" />
               <span>تم رصد {totalWarningsCount} تنبيه أمان</span>
             </div>
@@ -116,7 +116,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
             type="button"
             onClick={handleRunAiAnalysis}
             disabled={isAiLoading || medications.length === 0}
-            className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-teal-600 to-indigo-600 hover:from-teal-700 hover:to-indigo-700 text-white rounded-2xl text-xs font-bold shadow-md shadow-teal-600/20 transition-all cursor-pointer disabled:opacity-50"
+            className="flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-2xl text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50"
           >
             {isAiLoading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -276,7 +276,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
       </div>
 
       {/* Interactive Drug Interaction Checker Sandbox */}
-      <div className="bg-gradient-to-br from-slate-900 to-teal-950 text-white rounded-3xl p-6 shadow-xl space-y-5 border border-slate-800/80">
+      <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-3xl p-6 shadow-xl space-y-5 border border-slate-800/80">
         <div className="flex items-center gap-3">
           <div className="p-3 bg-white/10 rounded-2xl backdrop-blur-md">
             <ArrowRightLeft className="w-6 h-6 text-teal-300" />

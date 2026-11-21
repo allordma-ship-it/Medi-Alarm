@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import type { Medication, DoseLog, UserProfile } from './types/medication';
 import { 
   getStoredMedications, 
@@ -174,6 +175,19 @@ export default function App() {
     }, 10000);
     return () => clearTimeout(t);
   }, [medications, doseLogs, isDriveConnected]);
+
+  // Pages without their own header still need room for the Android status bar
+  const hasOwnTopHeader = activeTab !== 'account' && !(activeTab === 'today' && isMedicationPageOpen);
+
+  // Android status bar icons: light on the blue / dark headers, dark on light pages
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const isDark = document.documentElement.classList.contains('dark');
+    const blueHeader = activeTab === 'today' && !isMedicationPageOpen;
+    SystemBars.setStyle({
+      style: isDark || blueHeader ? SystemBarsStyle.Dark : SystemBarsStyle.Light,
+    }).catch(() => {});
+  }, [activeTab, isMedicationPageOpen, userProfile.theme]);
 
   // Show queued alarms one after another (several medications can share the same time)
   useEffect(() => {
@@ -492,7 +506,7 @@ export default function App() {
       )}
 
       {/* Main Content Area: Protected by pb-safe-content against Android system button collision */}
-      <main className={`flex-1 w-full mx-auto pb-safe-content ${activeTab === 'today' && !isMedicationPageOpen ? '' : 'max-w-7xl px-4 sm:px-6 lg:px-8 py-3 sm:py-5'}`}>
+      <main className={`flex-1 w-full mx-auto pb-safe-content ${hasOwnTopHeader ? '' : 'pt-safe-top '}${activeTab === 'today' && !isMedicationPageOpen ? '' : 'max-w-7xl px-4 sm:px-6 lg:px-8 py-3 sm:py-5'}`}>
         {/* Full-Page Add/Edit Medication View */}
         {isMedicationPageOpen ? (
           <AddEditMedicationPage

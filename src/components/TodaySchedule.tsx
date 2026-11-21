@@ -665,7 +665,8 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
           <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-white/20 dark:border-slate-800">
             <div className="flex items-center gap-3 min-w-0">
               {/* App Official Icon */}
-              <AppIcon size="md" />
+              {/* Thin light ring separates the blue icon from the blue header */}
+              <AppIcon size="md" className="ring-2 ring-white/50 dark:ring-0 rounded-[10px]" />
 
               <div className="min-w-0">
                 <h1 className="text-base sm:text-lg font-black text-white tracking-tight flex items-center gap-1.5 truncate">

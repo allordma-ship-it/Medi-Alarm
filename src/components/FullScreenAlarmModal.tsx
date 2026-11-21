@@ -89,7 +89,7 @@ export const FullScreenAlarmModal: React.FC<FullScreenAlarmModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-gradient-to-b from-slate-950 via-[#0a2321] to-[#041715] text-white flex flex-col justify-between pt-[max(1.25rem,env(safe-area-inset-top,0px))] pb-[max(2.25rem,env(safe-area-inset-bottom,0px))] px-5 sm:px-10 overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 bg-gradient-to-b from-slate-950 via-[#101D38] to-[#0F1419] text-white flex flex-col justify-between pt-[max(1.25rem,env(safe-area-inset-top,0px))] pb-[max(2.25rem,env(safe-area-inset-bottom,0px))] px-5 sm:px-10 overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
       
       {/* Top Header Bar: Status Badge and Sound Control */}
       <div className="flex items-center justify-between w-full max-w-lg mx-auto shrink-0 pt-2">
