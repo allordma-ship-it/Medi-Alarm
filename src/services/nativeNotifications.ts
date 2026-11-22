@@ -105,7 +105,7 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
       } | undefined;
       // Include legacy reminders from older app versions, but never cancel unrelated notifications.
       return extra?.kind === 'dose_reminder' ||
-        (!extra?.kind && !!extra.date && !!extra.medicationId && !!extra.scheduledTime);
+        (!!extra && !extra.kind && !!extra.date && !!extra.medicationId && !!extra.scheduledTime);
     });
     if (oldDoseReminders.length > 0) {
       await LocalNotifications.cancel({
