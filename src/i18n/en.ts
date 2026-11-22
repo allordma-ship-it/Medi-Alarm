@@ -2,6 +2,7 @@
 // Keys are the exact Arabic texts with whitespace collapsed.
 
 export const EN_STRINGS: Record<string, string> = {
+  "تم تجاوز عدد طلبات الفحص الذكي المسموح بها. حاول لاحقاً.": "Too many smart-check requests. Please try again later.",
   "وحدة دولية": "IU",
   "اللغة": "Language",
   "تنبيه ذكي: اقتراب نفاد المخزون ⚠️": "Smart alert: running low on stock ⚠️",
@@ -167,7 +168,7 @@ export const EN_STRINGS: Record<string, string> = {
   "لم يتم حفظ أي نسخة احتياطية على حسابك بعد. اضغط أدناه لإنشاء أول نسخة.": "No backup saved to your account yet. Tap below to create the first one.",
   "حفظ نسخة احتياطية": "Save backup",
   "استعادة النسخة السحابية": "Restore cloud backup",
-  "🔒 يتم التشفير والمزامنة مباشرة عبر Google Drive API v3 بدون تخزين وسيط.": "🔒 Synced directly via the Google Drive API v3, with no intermediate storage.",
+  "🔒 يُنقل الملف عبر اتصال مشفّر (HTTPS) مباشرة إلى Google Drive بدون خادم وسيط. الملف نفسه غير مشفّر، ويحفظ في حسابك الخاص فقط.": "🔒 The file travels over an encrypted connection (HTTPS) straight to Google Drive, with no server in between. The file itself is not encrypted and is stored only in your own account.",
   "تأكيد استعادة النسخة الاحتياطية من Google Drive": "Confirm restore from Google Drive",
   "نعم، استعد البيانات الآن": "Yes, restore now",
   "إلغاء الأمر": "Cancel",
@@ -431,6 +432,8 @@ export const EN_STRINGS: Record<string, string> = {
 
 /** Patterns with placeholders {0}, {1}… for texts built from variables. */
 export const EN_PATTERNS: Array<[string, string]> = [
+  ["⏰ حان موعد {0} أدوية", "⏰ {0} medications due now"],
+  ["{0} — الساعة {1}", "{0} — at {1}"],
   ["{0} دقيقة ({1} ساعات و {2} دقيقة)", "{0} min ({1} h {2} min)"],
   ["{0} دقيقة (ساعة و {1} دقيقة)", "{0} min (1 h {1} min)"],
   ["{0} دقيقة (ساعتان و {1} دقيقة)", "{0} min (2 h {1} min)"],

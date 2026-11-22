@@ -16,7 +16,7 @@ import {
 } from './services/storage';
 import { initAuth, auth } from './services/auth';
 import { saveBackupToDrive } from './services/googleDrive';
-import { initNativeNotifications, syncNativeReminders } from './services/nativeNotifications';
+import { initNativeNotifications, syncNativeReminders, scheduleNativeSnooze, cancelNativeSnooze } from './services/nativeNotifications';
 import { soundService } from './services/sound';
 import { applyTheme } from './services/theme';
 import { toLocalDateStr, isScheduledOn } from './utils/date';
@@ -56,7 +56,7 @@ export default function App() {
   const [smartLowStockAlert, setSmartLowStockAlert] = useState<{ medication: Medication; remainingDoses: number } | null>(null);
 
   // Full-screen mobile alarm state
-  const [alarmDose, setAlarmDose] = useState<{ medication: Medication; scheduledTime: string } | null>(null);
+  const [alarmDose, setAlarmDose] = useState<{ medication: Medication; scheduledTime: string; scheduledDate: string } | null>(null);
   const [snoozeToast, setSnoozeToast] = useState<{ message: string } | null>(null);
 
   // Initial load
@@ -89,7 +89,7 @@ export default function App() {
 
   // Alarms that already fired today ("date|medId|time") and alarms waiting to be shown
   const firedAlarmKeysRef = useRef<Set<string>>(new Set());
-  const [alarmQueue, setAlarmQueue] = useState<Array<{ medication: Medication; scheduledTime: string }>>([]);
+  const [alarmQueue, setAlarmQueue] = useState<Array<{ medication: Medication; scheduledTime: string; scheduledDate: string }>>([]);
 
   // Monitor for due doses to trigger FullScreenAlarmModal automatically
   useEffect(() => {
@@ -99,7 +99,7 @@ export default function App() {
       const now = new Date();
       const todayStr = toLocalDateStr(now);
       const nowMinutes = now.getHours() * 60 + now.getMinutes();
-      const due: Array<{ medication: Medication; scheduledTime: string }> = [];
+      const due: Array<{ medication: Medication; scheduledTime: string; scheduledDate: string }> = [];
 
       for (const med of medications) {
         if (!isScheduledOn(med, todayStr)) continue;
@@ -116,7 +116,7 @@ export default function App() {
             l => l.medicationId === med.id && l.scheduledDate === todayStr && l.scheduledTime === time
           );
           firedAlarmKeysRef.current.add(key);
-          if (!isAlreadyHandled) due.push({ medication: med, scheduledTime: time });
+          if (!isAlreadyHandled) due.push({ medication: med, scheduledTime: time, scheduledDate: todayStr });
         }
       }
 
@@ -133,17 +133,21 @@ export default function App() {
   doseLogsRef.current = doseLogs;
 
   useEffect(() => {
-    initNativeNotifications((medicationId, scheduledTime) => {
-      // User tapped a reminder notification: open the full-screen alarm for that dose
-      const med = medicationsRef.current.find(m => m.id === medicationId);
-      const todayStr = toLocalDateStr();
-      const handled = doseLogsRef.current.some(
-        l => l.medicationId === medicationId && l.scheduledDate === todayStr && l.scheduledTime === scheduledTime
-      );
-      if (med && !handled) {
-        firedAlarmKeysRef.current.add(`${todayStr}|${medicationId}|${scheduledTime}`);
-        setAlarmQueue(q => [...q, { medication: med, scheduledTime }]);
-      }
+    initNativeNotifications(doses => {
+      // User tapped a reminder: open the full-screen alarm for each dose of that slot
+      const items = doses
+        .map(d => ({ d, med: medicationsRef.current.find(m => m.id === d.medicationId) }))
+        .filter(({ d, med }) =>
+          med &&
+          !doseLogsRef.current.some(
+            l => l.medicationId === d.medicationId && l.scheduledDate === d.scheduledDate && l.scheduledTime === d.scheduledTime
+          )
+        )
+        .map(({ d, med }) => {
+          firedAlarmKeysRef.current.add(`${d.scheduledDate}|${d.medicationId}|${d.scheduledTime}`);
+          return { medication: med!, scheduledTime: d.scheduledTime, scheduledDate: d.scheduledDate };
+        });
+      if (items.length > 0) setAlarmQueue(q => [...q, ...items]);
     });
   }, []);
 
@@ -151,6 +155,21 @@ export default function App() {
     const t = setTimeout(() => syncNativeReminders(medications, doseLogs), 1500);
     return () => clearTimeout(t);
   }, [medications, doseLogs]);
+
+  // Keep the reminder window moving forward: refresh when the app comes back
+  // to the foreground and once an hour while it is open.
+  useEffect(() => {
+    const resync = () => syncNativeReminders(medicationsRef.current, doseLogsRef.current);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') resync();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    const hourly = setInterval(resync, 60 * 60 * 1000);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      clearInterval(hourly);
+    };
+  }, []);
 
   // Automatic Google Drive backup while connected (debounced after every change)
   const isFirstBackupRunRef = useRef(true);
@@ -193,11 +212,10 @@ export default function App() {
   // Show queued alarms one after another (several medications can share the same time)
   useEffect(() => {
     if (alarmDose || alarmQueue.length === 0) return;
-    const todayStr = toLocalDateStr();
     // Drop alarms whose dose was already taken/skipped meanwhile (e.g. after a snooze)
     const pending = alarmQueue.filter(
       a => !doseLogs.some(
-        l => l.medicationId === a.medication.id && l.scheduledDate === todayStr && l.scheduledTime === a.scheduledTime
+        l => l.medicationId === a.medication.id && l.scheduledDate === a.scheduledDate && l.scheduledTime === a.scheduledTime
       )
     );
     const [next, ...rest] = pending;
@@ -253,11 +271,13 @@ export default function App() {
   }, [medications]);
 
   // Handlers for doses
-  const handleTakeDose = (medicationId: string, scheduledTime: string, notes?: string) => {
+  const handleTakeDose = (medicationId: string, scheduledTime: string, notes?: string, scheduledDate?: string) => {
     const med = medications.find(m => m.id === medicationId);
     if (!med) return;
 
-    const todayStr = toLocalDateStr();
+    // An alarm opened after midnight belongs to the day it was scheduled for
+    const todayStr = scheduledDate || toLocalDateStr();
+    cancelNativeSnooze(medicationId, todayStr, scheduledTime);
     const newLog: DoseLog = {
       id: `log-${Date.now()}`,
       medicationId,
@@ -318,6 +338,7 @@ export default function App() {
     if (!med) return;
 
     const todayStr = toLocalDateStr();
+    cancelNativeSnooze(medicationId, todayStr, scheduledTime);
     const newLog: DoseLog = {
       id: `log-${Date.now()}`,
       medicationId,
@@ -363,13 +384,16 @@ export default function App() {
 
   // Alarm action handlers
   const handleAlarmTake = (medId: string, time: string) => {
-    handleTakeDose(medId, time);
+    handleTakeDose(medId, time, undefined, alarmDose?.scheduledDate);
     setAlarmDose(null);
   };
 
   const handleAlarmSnooze = (medId: string, time: string, minutes: number = 10) => {
+    const scheduledDate = alarmDose?.scheduledDate || toLocalDateStr();
     setAlarmDose(null);
     const med = medications.find(m => m.id === medId);
+    // Real Android alarm: still rings if the app is closed during the snooze
+    if (med) scheduleNativeSnooze(med, { medicationId: medId, scheduledTime: time, scheduledDate }, minutes);
     setSnoozeToast({
       message: `تم تأجيل تنبيه "${med?.name || 'الدواء'}" لمدة ${minutes} دقائق بنجاح.`,
     });
@@ -381,7 +405,7 @@ export default function App() {
     setTimeout(() => {
       const currentMed = medicationsRef.current.find(m => m.id === medId);
       if (currentMed) {
-        setAlarmQueue(q => [...q, { medication: currentMed, scheduledTime: time }]);
+        setAlarmQueue(q => [...q, { medication: currentMed, scheduledTime: time, scheduledDate }]);
       }
     }, minutes * 60 * 1000);
   };
@@ -409,6 +433,7 @@ export default function App() {
     setAlarmDose({
       medication: med,
       scheduledTime: med.times[0] || '08:00',
+      scheduledDate: toLocalDateStr(),
     });
   };
 

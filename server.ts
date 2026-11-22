@@ -8,6 +8,8 @@ const isProduction = process.env.NODE_ENV === 'production';
 
 async function start() {
   const app = express();
+  // Behind Cloud Run / a proxy: use the real client IP for rate limiting
+  app.set('trust proxy', 1);
   app.use(express.json({ limit: '1mb' }));
 
   // Allow the Android app (Capacitor WebView origin) to call the API
@@ -23,8 +25,24 @@ async function start() {
     next();
   });
 
+  // Simple per-IP rate limit so a public server can't be used to drain the Gemini quota
+  const RATE_WINDOW_MS = 60 * 60 * 1000;
+  const RATE_MAX = Number(process.env.AI_RATE_LIMIT_PER_HOUR) || 20;
+  const hits = new Map<string, number[]>();
+  const rateLimited = (ip: string) => {
+    const now = Date.now();
+    const recent = (hits.get(ip) || []).filter(t => now - t < RATE_WINDOW_MS);
+    recent.push(now);
+    hits.set(ip, recent);
+    if (hits.size > 10000) hits.clear();
+    return recent.length > RATE_MAX;
+  };
+
   // AI safety analysis — the Gemini key stays on the server
   app.post('/api/ai-safety', async (req, res) => {
+    if (rateLimited(req.ip || 'unknown')) {
+      return res.status(429).json({ error: 'تم تجاوز عدد طلبات الفحص الذكي المسموح بها. حاول لاحقاً.' });
+    }
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return res.status(503).json({ error: 'مفتاح الذكاء الاصطناعي غير مهيأ على الخادم.' });

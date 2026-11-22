@@ -338,7 +338,7 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
 
             <div className="p-3 bg-slate-50 rounded-xl text-center">
               <p className="text-[11px] text-slate-400">
-                🔒 يتم التشفير والمزامنة مباشرة عبر Google Drive API v3 بدون تخزين وسيط.
+                🔒 يُنقل الملف عبر اتصال مشفّر (HTTPS) مباشرة إلى Google Drive بدون خادم وسيط. الملف نفسه غير مشفّر، ويحفظ في حسابك الخاص فقط.
               </p>
             </div>
           </div>

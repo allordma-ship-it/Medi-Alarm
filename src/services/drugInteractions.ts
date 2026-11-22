@@ -24,22 +24,22 @@ export const KNOWN_DRUGS: Record<string, DrugAlias> = {
   },
   warfarin: {
     standardKey: 'warfarin',
-    names: ['warfarin', 'coumadin', 'وارفارين', 'كومادين', 'مسيل دم'],
+    names: ['warfarin', 'coumadin', 'وارفارين', 'كومادين'],
     maxDailyMg: 10,
   },
   metformin: {
     standardKey: 'metformin',
-    names: ['metformin', 'glucophage', 'ميتفورمين', 'جلوكوفاج', 'منظم السكر'],
+    names: ['metformin', 'glucophage', 'ميتفورمين', 'جلوكوفاج'],
     maxDailyMg: 2550,
   },
   lisinopril: {
     standardKey: 'lisinopril',
-    names: ['lisinopril', 'zestril', 'prinivil', 'ليسينوبريل', 'زستريل', 'مثبط ace', 'دواء ضغط'],
+    names: ['lisinopril', 'zestril', 'prinivil', 'ليسينوبريل', 'زستريل'],
     maxDailyMg: 80,
   },
   potassium: {
     standardKey: 'potassium',
-    names: ['potassium', 'k-dur', 'potassium chloride', 'بوتاسيوم', 'كلوريد البوتاسيوم', 'مكمل بوتاسيوم'],
+    names: ['potassium', 'k-dur', 'potassium chloride', 'بوتاسيوم', 'كلوريد البوتاسيوم'],
     maxDailyMg: 4000,
   },
   ciprofloxacin: {
@@ -53,7 +53,7 @@ export const KNOWN_DRUGS: Record<string, DrugAlias> = {
   },
   omeprazole: {
     standardKey: 'omeprazole',
-    names: ['omeprazole', 'losec', 'prilosec', 'أوميبرازول', 'اوميبرازول', 'لوزيك', 'دواء المعدة'],
+    names: ['omeprazole', 'losec', 'prilosec', 'أوميبرازول', 'اوميبرازول', 'لوزيك'],
     maxDailyMg: 40,
   },
   clopidogrel: {
@@ -68,7 +68,7 @@ export const KNOWN_DRUGS: Record<string, DrugAlias> = {
   },
   nitrates: {
     standardKey: 'nitrates',
-    names: ['nitroglycerin', 'isosorbide', 'nitrate', 'نيتروجليسرين', 'نترات', 'حبوب تحت اللسان'],
+    names: ['nitroglycerin', 'isosorbide', 'nitrate', 'نيتروجليسرين', 'نترات'],
   },
   tramadol: {
     standardKey: 'tramadol',
@@ -77,11 +77,11 @@ export const KNOWN_DRUGS: Record<string, DrugAlias> = {
   },
   ssri: {
     standardKey: 'ssri',
-    names: ['escitalopram', 'cipralex', 'sertraline', 'zoloft', 'fluoxetine', 'prozac', 'سبرالكس', 'سيرترالين', 'زولفت', 'بروزاك', 'مضاد اكتئاب'],
+    names: ['escitalopram', 'cipralex', 'sertraline', 'zoloft', 'fluoxetine', 'prozac', 'سبرالكس', 'سيرترالين', 'زولفت', 'بروزاك'],
   },
   atorvastatin: {
     standardKey: 'atorvastatin',
-    names: ['atorvastatin', 'lipitor', 'أتورفاستاتين', 'ليبيتور', 'دواء الكولسترول'],
+    names: ['atorvastatin', 'lipitor', 'أتورفاستاتين', 'ليبيتور'],
     maxDailyMg: 80,
   },
   clarithromycin: {
@@ -96,7 +96,7 @@ export const KNOWN_DRUGS: Record<string, DrugAlias> = {
   },
   cetirizine: {
     standardKey: 'cetirizine',
-    names: ['cetirizine', 'zyrtec', 'سيتريزين', 'زيرتك', 'دواء الحساسية'],
+    names: ['cetirizine', 'zyrtec', 'سيتريزين', 'زيرتك'],
     maxDailyMg: 10,
   },
 };
@@ -264,6 +264,19 @@ export function checkInteractions(medications: Medication[]): DrugInteraction[] 
 /**
  * Checks for potential overdose or unusually high scheduled daily dosage.
  */
+const SOLID_FORMS: Medication['form'][] = ['tablet', 'capsule'];
+
+/** How many mg one unit is. */
+const MG_FACTOR: Record<string, number> = { mg: 1, g: 1000, mcg: 0.001 };
+
+function normalizeUnit(unit: string | undefined): string {
+  const u = (unit || '').trim().toLowerCase();
+  if (['ملغ', 'mg', 'ملغم', 'مغ'].includes(u)) return 'mg';
+  if (['غرام', 'g', 'غ', 'gram'].includes(u)) return 'g';
+  if (['ميكروغرام', 'mcg', 'µg', 'ug'].includes(u)) return 'mcg';
+  return u;
+}
+
 export function checkOverdose(medications: Medication[]): OverdoseWarning[] {
   const warnings: OverdoseWarning[] = [];
 
@@ -277,8 +290,14 @@ export function checkOverdose(medications: Medication[]): OverdoseWarning[] {
     const countPerDose = med.doseCount || 1;
     const totalDailyScheduled = timesPerDay * doseAmount * countPerDose;
 
-    // Check custom maxDailyDose set by user or standard database max
-    const maxLimit = med.maxDailyDose || knownDrug?.maxDailyMg;
+    // The user's own limit is in the medication's own unit.
+    // The built-in limits are in mg and only apply to solid forms given in mg / g / mcg
+    // (no conversion is possible for ml, IU, puffs or drops without the concentration).
+    let maxLimit = med.maxDailyDose;
+    if (!maxLimit && knownDrug?.maxDailyMg && SOLID_FORMS.includes(med.form)) {
+      const toUnit = MG_FACTOR[normalizeUnit(med.strengthUnit)];
+      if (toUnit) maxLimit = knownDrug.maxDailyMg / toUnit;
+    }
 
     if (maxLimit && totalDailyScheduled > maxLimit) {
       const excess = totalDailyScheduled - maxLimit;
