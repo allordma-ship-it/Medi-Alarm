@@ -216,14 +216,16 @@ export default function App() {
 
   // Save medications on change
   useEffect(() => {
-    // Persist empty arrays too: deleting the final item must not resurrect stale data.
-    saveStoredMedications(medications);
+    if (medications.length > 0) {
+      saveStoredMedications(medications);
+    }
   }, [medications]);
 
   // Save logs on change
   useEffect(() => {
-    // Persist empty arrays too so clearing history remains cleared after restart.
-    saveStoredDoseLogs(doseLogs);
+    if (doseLogs.length > 0) {
+      saveStoredDoseLogs(doseLogs);
+    }
   }, [doseLogs]);
 
   // Toggle sound
