@@ -4,18 +4,11 @@ import type { DoseLog, Medication } from '../types/medication';
 import { daysAgoStr, isScheduledOn } from '../utils/date';
 import { tr } from '../i18n';
 
-/**
- * Native Android reminders (APK only).
- * Notifications are scheduled with the Android AlarmManager, so they ring
- * even when the app is closed or the phone was restarted.
- */
-
 const CHANNEL_ID = 'dose_reminders';
-const DAYS_AHEAD = 7; // keep well below Android's ~500 pending alarms limit
+const DAYS_AHEAD = 7;
 
 export const isNativeApp = (): boolean => Capacitor.isNativePlatform();
 
-/** Stable 31-bit positive id for a (date, medication, time) slot. */
 function slotId(dateStr: string, medId: string, time: string): number {
   const key = `${dateStr}|${medId}|${time}`;
   let h = 0;
@@ -26,7 +19,7 @@ function slotId(dateStr: string, medId: string, time: string): number {
 let initialized = false;
 
 export async function initNativeNotifications(
-  onOpenDose: (medicationId: string, scheduledTime: string) => void
+  onOpenDose: (medicationId: string, scheduledTime: string, scheduledDate?: string) => void
 ): Promise<void> {
   if (!isNativeApp() || initialized) return;
   initialized = true;
@@ -35,12 +28,11 @@ export async function initNativeNotifications(
     let perm = await LocalNotifications.checkPermissions();
     if (perm.display !== 'granted') perm = await LocalNotifications.requestPermissions();
 
-    // Android 12+: exact alarms so the reminder rings on time, not minutes later
     try {
       const exact = await LocalNotifications.checkExactNotificationSetting();
       if (exact.exact_alarm !== 'granted') await LocalNotifications.changeExactNotificationSetting();
     } catch {
-      // Not supported on this Android version
+      // Exact-alarm settings are not exposed on every Android version.
     }
 
     await LocalNotifications.createChannel({
@@ -55,9 +47,13 @@ export async function initNativeNotifications(
     });
 
     await LocalNotifications.addListener('localNotificationActionPerformed', action => {
-      const extra = action.notification.extra as { medicationId?: string; scheduledTime?: string } | undefined;
+      const extra = action.notification.extra as {
+        medicationId?: string;
+        scheduledTime?: string;
+        date?: string;
+      } | undefined;
       if (extra?.medicationId && extra.scheduledTime) {
-        onOpenDose(extra.medicationId, extra.scheduledTime);
+        onOpenDose(extra.medicationId, extra.scheduledTime, extra.date);
       }
     });
   } catch (e) {
@@ -65,17 +61,49 @@ export async function initNativeNotifications(
   }
 }
 
-/**
- * Re-schedules all reminders for the next DAYS_AHEAD days.
- * Doses that are already taken/skipped are not scheduled.
- */
+export async function scheduleSnoozeReminder(
+  medication: Medication,
+  scheduledDate: string,
+  scheduledTime: string,
+  minutes = 10
+): Promise<void> {
+  if (!isNativeApp()) return;
+  const delay = Math.max(1, Math.min(180, Math.floor(minutes)));
+  const at = new Date(Date.now() + delay * 60 * 1000);
+  const id = slotId(`snooze-${Date.now()}`, medication.id, scheduledTime);
+
+  await LocalNotifications.schedule({
+    notifications: [{
+      id,
+      channelId: CHANNEL_ID,
+      title: tr(`⏰ تذكير مؤجل: ${medication.name}`),
+      body: tr(`موعد الجرعة الأصلي: ${scheduledTime}`),
+      schedule: { at, allowWhileIdle: true },
+      extra: {
+        kind: 'snooze',
+        medicationId: medication.id,
+        scheduledTime,
+        date: scheduledDate,
+      },
+      autoCancel: true,
+    }],
+  });
+}
+
+/** Refresh the rolling seven-day reminder window without deleting snoozes or other app notifications. */
 export async function syncNativeReminders(medications: Medication[], doseLogs: DoseLog[]): Promise<void> {
   if (!isNativeApp()) return;
 
   try {
     const pending = await LocalNotifications.getPending();
-    if (pending.notifications.length > 0) {
-      await LocalNotifications.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
+    const oldDoseReminders = pending.notifications.filter(n => {
+      const extra = n.extra as { kind?: string; date?: string } | undefined;
+      return extra?.kind === 'dose_reminder' || (extra?.kind !== 'snooze' && !!extra?.date);
+    });
+    if (oldDoseReminders.length > 0) {
+      await LocalNotifications.cancel({
+        notifications: oldDoseReminders.map(n => ({ id: n.id })),
+      });
     }
 
     const now = new Date();
@@ -88,9 +116,10 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
 
       for (const med of medications) {
         if (!isScheduledOn(med, dateStr)) continue;
-        for (const time of med.times) {
+        for (const time of med.times || []) {
           if (handled.has(`${dateStr}|${med.id}|${time}`)) continue;
           const [h, m] = time.split(':').map(Number);
+          if (!Number.isInteger(h) || !Number.isInteger(m) || h < 0 || h > 23 || m < 0 || m > 59) continue;
           const at = new Date(y, mo - 1, d, h, m, 0, 0);
           if (at.getTime() <= now.getTime()) continue;
 
@@ -100,7 +129,7 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
             title: tr(`⏰ حان موعد دواء ${med.name}`),
             body: tr(`الجرعة: ${med.doseCount} × ${med.strengthAmount} ${med.strengthUnit} — الساعة ${time}`),
             schedule: { at, allowWhileIdle: true },
-            extra: { medicationId: med.id, scheduledTime: time, date: dateStr },
+            extra: { kind: 'dose_reminder', medicationId: med.id, scheduledTime: time, date: dateStr },
             autoCancel: true,
           });
         }
