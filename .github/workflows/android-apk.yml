@@ -3,44 +3,56 @@ name: Build Android APK
 on:
   workflow_dispatch:
   push:
-    branches: [main, ccr-400a4633-lksenn]
+    branches:
+      - main
+      - ccr-400a4633-lksenn
+      - fix/android-reminders-ci-security
+  pull_request:
+    branches:
+      - main
+      - ccr-400a4633-lksenn
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
-
+          cache: gradle
       - name: Install dependencies
         run: npm ci
-
-      - name: Build web app
+      - name: Type-check the application
+        run: npm run lint
+      - name: Build web app and API server
         env:
-          # Optional: set repository variable API_BASE_URL to the deployed server for the AI check
           VITE_API_BASE_URL: ${{ vars.API_BASE_URL }}
-        run: npx vite build
-
+        run: npm run build
       - name: Sync Capacitor
         run: npx cap sync android
-
       - name: Build debug APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: MediRemind-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
