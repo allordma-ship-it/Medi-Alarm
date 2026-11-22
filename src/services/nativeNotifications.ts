@@ -40,7 +40,7 @@ export async function initNativeNotifications(
       name: tr('تذكير مواعيد الأدوية'),
       description: tr('تنبيهات مواعيد الجرعات'),
       importance: 5,
-      visibility: 1,
+      visibility: 0, // Private: hide medication details on the lock screen.
       vibration: true,
       lights: true,
       lightColor: '#1E88E5',
