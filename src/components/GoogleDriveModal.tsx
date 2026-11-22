@@ -193,7 +193,7 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
               <div>
                 <h3 className="text-xl font-bold">المزامنة مع Google Drive</h3>
                 <p className="text-teal-50 text-xs mt-0.5">
-                  حفظ احتياطي آمن لمواعيد أدويتك وسجل الجرعات
+                  حفظ نسخة احتياطية لمواعيد أدويتك وسجل الجرعات
                 </p>
               </div>
             </div>
@@ -338,7 +338,7 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
 
             <div className="p-3 bg-slate-50 rounded-xl text-center">
               <p className="text-[11px] text-slate-400">
-                🔒 يتم التشفير والمزامنة مباشرة عبر Google Drive API v3 بدون تخزين وسيط.
+                تُرفع النسخة مباشرة إلى حسابك عبر Google Drive API v3. لا يضيف التطبيق تشفيراً مستقلاً للملف قبل رفعه.
               </p>
             </div>
           </div>
