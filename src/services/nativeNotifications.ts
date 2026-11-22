@@ -97,8 +97,15 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
   try {
     const pending = await LocalNotifications.getPending();
     const oldDoseReminders = pending.notifications.filter(n => {
-      const extra = n.extra as { kind?: string; date?: string } | undefined;
-      return extra?.kind === 'dose_reminder' || (extra?.kind !== 'snooze' && !!extra?.date);
+      const extra = n.extra as {
+        kind?: string;
+        date?: string;
+        medicationId?: string;
+        scheduledTime?: string;
+      } | undefined;
+      // Include legacy reminders from older app versions, but never cancel unrelated notifications.
+      return extra?.kind === 'dose_reminder' ||
+        (!extra?.kind && !!extra.date && !!extra.medicationId && !!extra.scheduledTime);
     });
     if (oldDoseReminders.length > 0) {
       await LocalNotifications.cancel({
