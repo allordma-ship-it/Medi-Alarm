@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { useAlarmRinging } from '../hooks/useAlarmRinging';
 import { Bell, Check, Clock, VolumeX, Volume2 } from 'lucide-react';
 import type { Medication, RingtoneOption } from '../types/medication';
-import { soundService } from '../services/sound';
 import { AppIcon } from './AppIcon';
 
 interface FullScreenAlarmModalProps {
@@ -9,6 +9,9 @@ interface FullScreenAlarmModalProps {
   medication: Medication | null;
   scheduledTime: string;
   ringtone: RingtoneOption;
+  ringSeconds: number;
+  vibrate: boolean;
+  ringKey: string;
   onTake: (medId: string, time: string) => void;
   onSnooze: (medId: string, time: string, minutes?: number) => void;
   onMute: () => void;
@@ -26,6 +29,9 @@ export const FullScreenAlarmModal: React.FC<FullScreenAlarmModalProps> = ({
   medication,
   scheduledTime,
   ringtone,
+  ringSeconds,
+  vibrate,
+  ringKey,
   onTake,
   onSnooze,
   onMute,
@@ -34,40 +40,10 @@ export const FullScreenAlarmModal: React.FC<FullScreenAlarmModalProps> = ({
   const [isMuted, setIsMuted] = useState(false);
 
   useEffect(() => {
-    if (!isOpen || !medication) {
-      setIsMuted(false);
-      return;
-    }
+    if (!isOpen) setIsMuted(false);
+  }, [isOpen]);
 
-    // Muted: no sound and no vibration until un-muted
-    if (isMuted) return;
-
-    // Trigger Android haptic vibration if supported
-    if (typeof window !== 'undefined' && 'navigator' in window && 'vibrate' in navigator) {
-      try {
-        navigator.vibrate([400, 250, 400, 250, 800]);
-      } catch {
-        // Ignore if vibration fails or not allowed
-      }
-    }
-
-    // Play ringing sound
-    soundService.playRingtone(ringtone);
-    const interval = setInterval(() => {
-      soundService.playRingtone(ringtone);
-    }, 4500);
-
-    return () => {
-      clearInterval(interval);
-      if (typeof window !== 'undefined' && 'navigator' in window && 'vibrate' in navigator) {
-        try {
-          navigator.vibrate(0);
-        } catch {
-          // Ignore
-        }
-      }
-    };
-  }, [isOpen, medication, ringtone, isMuted]);
+  useAlarmRinging(isOpen && !!medication, ringtone, ringSeconds, vibrate, isMuted, ringKey);
 
   if (!isOpen || !medication) return null;
 

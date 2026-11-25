@@ -39,6 +39,13 @@ const RINGTONES: Array<{ id: RingtoneOption; name: string }> = [
   { id: 'pulse', name: 'نغمة إيقاعية' },
 ];
 
+const METHOD_HINTS: Record<AlertMethodOption, string> = {
+  visual_sound: 'شاشة تنبيه كاملة مع الصوت والاهتزاز',
+  sound_vibration: 'بطاقة صغيرة أعلى الشاشة مع الصوت والاهتزاز',
+  sound: 'بطاقة صغيرة مع الصوت، بدون اهتزاز',
+  notifications: 'إشعار النظام فقط، بدون تنبيه داخل التطبيق',
+};
+
 const ALERT_METHODS: Array<{ id: AlertMethodOption; title: string; icon: string }> = [
   { id: 'visual_sound', title: 'صوت وشاشة كاملة', icon: '🔔' },
   { id: 'sound_vibration', title: 'صوت واهتزاز', icon: '📳' },
@@ -58,9 +65,9 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
   const [theme, setTheme] = useState<ThemeOption>(userProfile.theme || 'light');
   const [ringtone, setRingtone] = useState<RingtoneOption>(userProfile.ringtone || 'gentle');
   const [alertMethod, setAlertMethod] = useState<AlertMethodOption>(userProfile.alertMethod || 'visual_sound');
-  const [repeatCount, setRepeatCount] = useState<number>(userProfile.repeatCount || 3);
-  const [reminderIntervalMinutes, setReminderIntervalMinutes] = useState<number>(userProfile.reminderIntervalMinutes || 10);
-  const [ringDurationSeconds, setRingDurationSeconds] = useState<number>(userProfile.ringDurationSeconds || 15);
+  const [repeatCount, setRepeatCount] = useState<number>(userProfile.repeatCount ?? 3);
+  const [reminderIntervalMinutes, setReminderIntervalMinutes] = useState<number>(userProfile.reminderIntervalMinutes ?? 10);
+  const [ringDurationSeconds, setRingDurationSeconds] = useState<number>(userProfile.ringDurationSeconds ?? 15);
 
   const [savedSuccess, setSavedSuccess] = useState(false);
 
@@ -74,9 +81,9 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
     setTheme(userProfile.theme || 'light');
     setRingtone(userProfile.ringtone || 'gentle');
     setAlertMethod(userProfile.alertMethod || 'visual_sound');
-    setRepeatCount(userProfile.repeatCount || 3);
-    setReminderIntervalMinutes(userProfile.reminderIntervalMinutes || 10);
-    setRingDurationSeconds(userProfile.ringDurationSeconds || 15);
+    setRepeatCount(userProfile.repeatCount ?? 3);
+    setReminderIntervalMinutes(userProfile.reminderIntervalMinutes ?? 10);
+    setRingDurationSeconds(userProfile.ringDurationSeconds ?? 15);
     applyTheme(userProfile.theme || 'light');
     if (onExit) {
       onExit();
@@ -87,7 +94,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
   const handleSave = (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const updated: UserProfile = {
-      name: name.trim() || 'المستخدم',
+      name: name.trim(), // optional: an empty name just means no name in the greeting
       avatarUrl: '', // Official app icon used
       theme,
       ringtone,
@@ -160,7 +167,6 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
             </label>
             <input
               type="text"
-              required
               value={name}
               onChange={e => setName(e.target.value)}
               placeholder="اكتب اسمك"
@@ -326,8 +332,11 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
                   <span className="text-xl p-2 bg-white dark:bg-slate-800 rounded-xl shadow-xs border border-slate-100 dark:border-slate-700">
                     {method.icon}
                   </span>
-                  <span className={`text-xs sm:text-sm font-bold flex-1 ${isSelected ? 'text-emerald-950 dark:text-emerald-300' : 'text-slate-800 dark:text-slate-200'}`}>
-                    {method.title}
+                  <span className="flex-1 min-w-0">
+                    <span className={`block text-xs sm:text-sm font-bold ${isSelected ? 'text-emerald-950 dark:text-emerald-300' : 'text-slate-800 dark:text-slate-200'}`}>
+                      {method.title}
+                    </span>
+                    <span className="block text-[11px] text-muted mt-0.5">{METHOD_HINTS[method.id]}</span>
                   </span>
                 </div>
               );
@@ -341,6 +350,10 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
             <Repeat className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
             <span>تكرار ومدة التنبيه</span>
           </h3>
+
+          <p className="text-xs text-muted leading-relaxed">
+            إذا لم تسجّل الجرعة (أخذتها أو تخطيتها)، يعود التنبيه بعد الفاصل الزمني حتى عدد المرات المختار. كل تنبيه يرنّ للمدة المختارة.
+          </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>

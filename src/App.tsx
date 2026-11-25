@@ -33,6 +33,8 @@ import { GoogleDriveModal } from './components/GoogleDriveModal';
 import { ConfirmModal } from './components/ConfirmModal';
 import { ImagePreviewModal } from './components/ImagePreviewModal';
 import { FullScreenAlarmModal } from './components/FullScreenAlarmModal';
+import { AlarmBanner } from './components/AlarmBanner';
+import { getAlertSettings, alertOffsets } from './services/alertSettings';
 import { SmartLowStockModal } from './components/SmartLowStockModal';
 import { tr } from './i18n';
 
@@ -90,10 +92,27 @@ export default function App() {
   // Alarms that already fired today ("date|medId|time") and alarms waiting to be shown
   const firedAlarmKeysRef = useRef<Set<string>>(new Set());
   const [alarmQueue, setAlarmQueue] = useState<Array<{ medication: Medication; scheduledTime: string; scheduledDate: string }>>([]);
+  const [alarmSerial, setAlarmSerial] = useState(0); // new value for every alert shown, so each one rings
+  const alarmDoseRef = useRef(alarmDose);
+  alarmDoseRef.current = alarmDose;
 
-  // Monitor for due doses to trigger FullScreenAlarmModal automatically
+  // Add alarms, skipping doses that are already on screen or waiting in the queue
+  const enqueueAlarms = (items: Array<{ medication: Medication; scheduledTime: string; scheduledDate: string }>) => {
+    const same = (a: { medication: Medication; scheduledTime: string; scheduledDate: string }, b: typeof a) =>
+      a.medication.id === b.medication.id && a.scheduledTime === b.scheduledTime && a.scheduledDate === b.scheduledDate;
+    setAlarmQueue(q => {
+      const current = alarmDoseRef.current;
+      const fresh = items.filter(i => !(current && same(current, i)) && !q.some(x => same(x, i)));
+      return fresh.length ? [...q, ...fresh] : q;
+    });
+  };
+
+  const alertSettings = useMemo(() => getAlertSettings(userProfile), [userProfile]);
+
+  // Monitor due doses: first alert at the dose time, then repeats every
+  // `intervalMinutes` while the dose is neither taken nor skipped.
   useEffect(() => {
-    const ALARM_CATCHUP_MINUTES = 10; // fire late if the tab was throttled/asleep at the exact minute
+    const CATCHUP_MINUTES = Math.min(10, Math.max(1, alertSettings.intervalMinutes - 1)); // fire late if the tab slept
 
     const checkAlarms = () => {
       const now = new Date();
@@ -106,27 +125,54 @@ export default function App() {
         for (const time of med.times) {
           const [h, m] = time.split(':').map(Number);
           const slotMinutes = h * 60 + m;
-          const lateBy = nowMinutes - slotMinutes;
-          if (lateBy < 0 || lateBy > ALARM_CATCHUP_MINUTES) continue;
-
-          const key = `${todayStr}|${med.id}|${time}`;
-          if (firedAlarmKeysRef.current.has(key)) continue;
+          if (nowMinutes < slotMinutes) continue;
 
           const isAlreadyHandled = doseLogs.some(
             l => l.medicationId === med.id && l.scheduledDate === todayStr && l.scheduledTime === time
           );
-          firedAlarmKeysRef.current.add(key);
-          if (!isAlreadyHandled) due.push({ medication: med, scheduledTime: time, scheduledDate: todayStr });
+          if (isAlreadyHandled) continue;
+
+          // "Until confirmed" keeps repeating for the rest of the day inside the app
+          const untilEndOfDay = Math.ceil((24 * 60 - slotMinutes) / alertSettings.intervalMinutes);
+          const offsets = alertOffsets(alertSettings, untilEndOfDay);
+          offsets.forEach((offset, repeat) => {
+            const lateBy = nowMinutes - (slotMinutes + offset);
+            if (lateBy < 0 || lateBy > CATCHUP_MINUTES) return;
+            const key = `${todayStr}|${med.id}|${time}|${repeat}`;
+            if (firedAlarmKeysRef.current.has(key)) return;
+            firedAlarmKeysRef.current.add(key);
+            due.push({ medication: med, scheduledTime: time, scheduledDate: todayStr });
+          });
         }
       }
 
-      if (due.length > 0) setAlarmQueue(q => [...q, ...due]);
+      if (due.length === 0) return;
+
+      if (!alertSettings.inApp) {
+        // "System notifications" method: the APK already shows Android notifications;
+        // in a browser, show a browser notification instead of the in-app alarm.
+        if (!Capacitor.isNativePlatform() && 'Notification' in window && Notification.permission === 'granted') {
+          for (const d of due) {
+            try {
+              new Notification(tr(`⏰ حان موعد دواء ${d.medication.name}`), {
+                body: tr(`الجرعة: ${d.medication.doseCount} × ${d.medication.strengthAmount} ${d.medication.strengthUnit} — الساعة ${d.scheduledTime}`),
+                icon: '/assets/app_icon.png',
+                tag: `${d.scheduledDate}|${d.medication.id}|${d.scheduledTime}`,
+              });
+            } catch {
+              // ignore
+            }
+          }
+        }
+        return;
+      }
+      enqueueAlarms(due);
     };
 
     checkAlarms();
     const interval = setInterval(checkAlarms, 10000); // check every 10 seconds
     return () => clearInterval(interval);
-  }, [medications, doseLogs]);
+  }, [medications, doseLogs, alertSettings]);
 
   // Native (APK) reminders: ring even when the app is closed
   const doseLogsRef = useRef<DoseLog[]>(doseLogs);
@@ -147,7 +193,7 @@ export default function App() {
           firedAlarmKeysRef.current.add(`${d.scheduledDate}|${d.medicationId}|${d.scheduledTime}`);
           return { medication: med!, scheduledTime: d.scheduledTime, scheduledDate: d.scheduledDate };
         });
-      if (items.length > 0) setAlarmQueue(q => [...q, ...items]);
+      if (items.length > 0) enqueueAlarms(items);
     });
   }, []);
 
@@ -155,7 +201,7 @@ export default function App() {
     const t = setTimeout(() => syncNativeReminders(medications, doseLogs), 1500);
     return () => clearTimeout(t);
     // ringtone: pending reminders must move to the channel of the new tone
-  }, [medications, doseLogs, userProfile.ringtone]);
+  }, [medications, doseLogs, alertSettings]);
 
   // Keep the reminder window moving forward: refresh when the app comes back
   // to the foreground and once an hour while it is open.
@@ -221,7 +267,10 @@ export default function App() {
     );
     const [next, ...rest] = pending;
     setAlarmQueue(rest);
-    if (next) setAlarmDose(next);
+    if (next) {
+      setAlarmSerial(n => n + 1);
+      setAlarmDose(next);
+    }
   }, [alarmDose, alarmQueue, doseLogs]);
 
   // Save medications on change
@@ -406,7 +455,7 @@ export default function App() {
     setTimeout(() => {
       const currentMed = medicationsRef.current.find(m => m.id === medId);
       if (currentMed) {
-        setAlarmQueue(q => [...q, { medication: currentMed, scheduledTime: time, scheduledDate }]);
+        enqueueAlarms([{ medication: currentMed, scheduledTime: time, scheduledDate }]);
       }
     }, minutes * 60 * 1000);
   };
@@ -615,16 +664,34 @@ export default function App() {
         userProfile={userProfile}
       />
 
-      {/* Full-Screen Mobile Alarm Modal */}
-      <FullScreenAlarmModal
-        isOpen={!!alarmDose}
-        medication={alarmDose?.medication || null}
-        scheduledTime={alarmDose?.scheduledTime || ''}
-        ringtone={userProfile.ringtone || 'gentle'}
-        onTake={handleAlarmTake}
-        onSnooze={handleAlarmSnooze}
-        onMute={handleAlarmMute}
-      />
+      {/* Alarm: full screen ("sound + full screen") or a top banner (sound / sound + vibration) */}
+      {alertSettings.fullScreen ? (
+        <FullScreenAlarmModal
+          isOpen={!!alarmDose}
+          medication={alarmDose?.medication || null}
+          scheduledTime={alarmDose?.scheduledTime || ''}
+          ringtone={alertSettings.tone}
+          ringSeconds={alertSettings.ringSeconds}
+          vibrate={alertSettings.vibrate}
+          ringKey={String(alarmSerial)}
+          onTake={handleAlarmTake}
+          onSnooze={handleAlarmSnooze}
+          onMute={handleAlarmMute}
+        />
+      ) : (
+        <AlarmBanner
+          isOpen={!!alarmDose}
+          medication={alarmDose?.medication || null}
+          scheduledTime={alarmDose?.scheduledTime || ''}
+          ringtone={alertSettings.tone}
+          ringSeconds={alertSettings.ringSeconds}
+          vibrate={alertSettings.vibrate}
+          ringKey={String(alarmSerial)}
+          onTake={handleAlarmTake}
+          onSnooze={handleAlarmSnooze}
+          onMute={handleAlarmMute}
+        />
+      )}
 
       {/* Profile Image Full Preview Modal (Only opens photo, not account) */}
       <ImagePreviewModal

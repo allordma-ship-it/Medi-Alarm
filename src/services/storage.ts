@@ -77,6 +77,8 @@ export function getStoredUserProfile(): UserProfile {
         localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(stored));
       }
     }
+    // Older versions saved "المستخدم" as the name when the field was empty
+    if (stored.name === 'المستخدم') stored.name = '';
     return stored;
   } catch (e) {
     console.error('Failed to load user profile', e);

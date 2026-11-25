@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications';
 import type { DoseLog, Medication, RingtoneOption } from '../types/medication';
 import { getStoredUserProfile } from './storage';
+import { alertOffsets, alertsPerDose, getAlertSettings, type AlertSettings } from './alertSettings';
 import { daysAgoStr, isScheduledOn } from '../utils/date';
 import { tr } from '../i18n';
 
@@ -18,27 +19,27 @@ import { tr } from '../i18n';
  * - Lock screen shows no medication names (private visibility).
  */
 
-const LEGACY_CHANNEL_ID = 'dose_reminders'; // first versions: phone's default sound
+const LEGACY_CHANNEL_IDS = ['dose_reminders', 'dose_gentle', 'dose_chime', 'dose_bell', 'dose_pulse'];
+const CHANNEL_PREFIX = 'mr_';
+
+const TONE_NAMES: Record<RingtoneOption, string> = {
+  gentle: 'نغمة هادئة',
+  chime: 'نغمة المستشفى',
+  bell: 'جرس الكريستال',
+  pulse: 'نغمة إيقاعية',
+};
 
 /**
- * Android fixes a channel's sound once it is created, so every ringtone gets
- * its own channel with its own sound file from res/raw (mr_<tone>.wav).
+ * Android fixes a channel's sound and vibration once it is created, so each
+ * combination of tone, ring length and vibration gets its own channel
+ * (sound file res/raw/mr_<tone>_<seconds>.ogg). Only the channel for the
+ * current settings is kept; old ones are deleted.
  */
-const RINGTONES: Array<{ id: RingtoneOption; name: string }> = [
-  { id: 'gentle', name: 'نغمة هادئة' },
-  { id: 'chime', name: 'نغمة المستشفى' },
-  { id: 'bell', name: 'جرس الكريستال' },
-  { id: 'pulse', name: 'نغمة إيقاعية' },
-];
-const channelFor = (tone: RingtoneOption) => `dose_${tone}`;
-const soundFor = (tone: RingtoneOption) => `mr_${tone}.wav`;
+const channelFor = (a: AlertSettings) => `${CHANNEL_PREFIX}${a.tone}_${a.ringSeconds}_${a.vibrate ? 'v' : 'n'}`;
+const soundFor = (a: AlertSettings) => `mr_${a.tone}_${a.ringSeconds}.ogg`;
+const currentSettings = () => getAlertSettings(getStoredUserProfile());
 
-function currentTone(): RingtoneOption {
-  const tone = getStoredUserProfile().ringtone;
-  return RINGTONES.some(r => r.id === tone) ? tone : 'gentle';
-}
 const MAX_PENDING = 400; // Android allows ~500 pending alarms per app
-const MIN_DAYS = 7;
 const MAX_DAYS = 30;
 
 export interface DueDose {
@@ -49,6 +50,8 @@ export interface DueDose {
 
 interface ReminderExtra {
   kind: 'dose' | 'snooze';
+  /** 0 = first alert, 1… = repeat number */
+  repeat?: number;
   date: string;
   scheduledTime: string;
   medicationIds: string[];
@@ -81,24 +84,7 @@ export async function initNativeNotifications(onOpenDoses: (doses: DueDose[]) =>
       // Not supported on this Android version
     }
 
-    for (const r of RINGTONES) {
-      await LocalNotifications.createChannel({
-        id: channelFor(r.id),
-        name: `${tr('تذكير مواعيد الأدوية')} – ${tr(r.name)}`,
-        description: tr('تنبيهات مواعيد الجرعات'),
-        importance: 5,
-        visibility: 0, // private: lock screen hides the content
-        sound: soundFor(r.id),
-        vibration: true,
-        lights: true,
-        lightColor: '#1E88E5',
-      });
-    }
-    try {
-      await LocalNotifications.deleteChannel({ id: LEGACY_CHANNEL_ID });
-    } catch {
-      // already gone
-    }
+    await ensureChannel(currentSettings());
 
     await LocalNotifications.addListener('localNotificationActionPerformed', action => {
       const extra = action.notification.extra as Partial<ReminderExtra> | undefined;
@@ -116,10 +102,41 @@ export async function initNativeNotifications(onOpenDoses: (doses: DueDose[]) =>
   }
 }
 
+let activeChannel = '';
+
+/** Creates the channel for the current alert settings and removes the others. */
+async function ensureChannel(a: AlertSettings): Promise<string> {
+  const id = channelFor(a);
+  if (activeChannel === id) return id;
+  await LocalNotifications.createChannel({
+    id,
+    name: `${tr('تذكير مواعيد الأدوية')} – ${tr(TONE_NAMES[a.tone])}`,
+    description: tr('تنبيهات مواعيد الجرعات'),
+    importance: 5,
+    visibility: 0, // private: lock screen hides the content
+    sound: soundFor(a),
+    vibration: a.vibrate,
+    lights: true,
+    lightColor: '#1E88E5',
+  });
+  try {
+    const { channels } = await LocalNotifications.listChannels();
+    for (const ch of channels) {
+      if (ch.id !== id && (ch.id.startsWith(CHANNEL_PREFIX) || LEGACY_CHANNEL_IDS.includes(ch.id))) {
+        await LocalNotifications.deleteChannel({ id: ch.id });
+      }
+    }
+  } catch {
+    // listing not supported: leave old channels
+  }
+  activeChannel = id;
+  return id;
+}
+
 /** How many days ahead fit under the pending-alarm limit. */
-function daysAhead(medications: Medication[]): number {
+function daysAhead(medications: Medication[], alerts: number): number {
   const timesPerDay = new Set(medications.flatMap(m => m.times)).size || 1;
-  return Math.max(MIN_DAYS, Math.min(MAX_DAYS, Math.floor(MAX_PENDING / timesPerDay)));
+  return Math.max(1, Math.min(MAX_DAYS, Math.floor(MAX_PENDING / (timesPerDay * alerts))));
 }
 
 /**
@@ -136,12 +153,14 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
       await LocalNotifications.cancel({ notifications: toCancel.map(n => ({ id: n.id })) });
     }
 
-    const tone = currentTone();
+    const settings = currentSettings();
+    const channelId = await ensureChannel(settings);
+    const offsets = alertOffsets(settings);
     const now = new Date();
     const handled = new Set(doseLogs.map(l => `${l.scheduledDate}|${l.medicationId}|${l.scheduledTime}`));
     const notifications: LocalNotificationSchema[] = [];
 
-    for (let offset = 0, days = daysAhead(medications); offset < days; offset++) {
+    for (let offset = 0, days = daysAhead(medications, alertsPerDose(settings)); offset < days; offset++) {
       const dateStr = daysAgoStr(-offset, now);
       const [y, mo, d] = dateStr.split('-').map(Number);
 
@@ -157,23 +176,30 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
 
       for (const [time, meds] of byTime) {
         const [h, m] = time.split(':').map(Number);
-        const at = new Date(y, mo - 1, d, h, m, 0, 0);
-        if (at.getTime() <= now.getTime()) continue;
-
-        const extra: ReminderExtra = { kind: 'dose', date: dateStr, scheduledTime: time, medicationIds: meds.map(x => x.id) };
         const names = meds.map(x => x.name).join('، ');
-        notifications.push({
-          id: hashId(`dose|${dateStr}|${time}`),
-          channelId: channelFor(tone),
-          sound: soundFor(tone),
-          title: meds.length === 1 ? tr(`⏰ حان موعد دواء ${meds[0].name}`) : tr(`⏰ حان موعد ${meds.length} أدوية`),
-          body:
-            meds.length === 1
-              ? tr(`الجرعة: ${meds[0].doseCount} × ${meds[0].strengthAmount} ${meds[0].strengthUnit} — الساعة ${time}`)
-              : tr(`${names} — الساعة ${time}`),
-          schedule: { at, allowWhileIdle: true },
-          extra,
-          autoCancel: true,
+        const baseTitle =
+          meds.length === 1 ? tr(`⏰ حان موعد دواء ${meds[0].name}`) : tr(`⏰ حان موعد ${meds.length} أدوية`);
+        const body =
+          meds.length === 1
+            ? tr(`الجرعة: ${meds[0].doseCount} × ${meds[0].strengthAmount} ${meds[0].strengthUnit} — الساعة ${time}`)
+            : tr(`${names} — الساعة ${time}`);
+
+        // First alert + repeats while the dose isn't recorded. Taking or skipping
+        // the dose triggers a resync, which drops the remaining repeats.
+        offsets.forEach((minutesLater, repeat) => {
+          const at = new Date(y, mo - 1, d, h, m + minutesLater, 0, 0);
+          if (at.getTime() <= now.getTime()) return;
+          const extra: ReminderExtra = { kind: 'dose', repeat, date: dateStr, scheduledTime: time, medicationIds: meds.map(x => x.id) };
+          notifications.push({
+            id: hashId(`dose|${dateStr}|${time}|${repeat}`),
+            channelId,
+            sound: soundFor(settings),
+            title: repeat === 0 ? baseTitle : `${baseTitle} (${tr('تذكير')} ${repeat + 1})`,
+            body,
+            schedule: { at, allowWhileIdle: true },
+            extra,
+            autoCancel: true,
+          });
         });
       }
     }
@@ -195,8 +221,8 @@ export async function scheduleNativeSnooze(med: Medication, dose: DueDose, minut
       notifications: [
         {
           id: hashId(`snooze|${dose.scheduledDate}|${med.id}|${dose.scheduledTime}`),
-          channelId: channelFor(currentTone()),
-          sound: soundFor(currentTone()),
+          channelId: await ensureChannel(currentSettings()),
+          sound: soundFor(currentSettings()),
           title: tr(`⏰ حان موعد دواء ${med.name}`),
           body: tr(`الجرعة: ${med.doseCount} × ${med.strengthAmount} ${med.strengthUnit} — الساعة ${dose.scheduledTime}`),
           schedule: { at: new Date(Date.now() + minutes * 60 * 1000), allowWhileIdle: true },

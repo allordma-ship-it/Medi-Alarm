@@ -2,6 +2,13 @@
 // Keys are the exact Arabic texts with whitespace collapsed.
 
 export const EN_STRINGS: Record<string, string> = {
+  "شاشة تنبيه كاملة مع الصوت والاهتزاز": "Full-screen alarm with sound and vibration",
+  "بطاقة صغيرة أعلى الشاشة مع الصوت والاهتزاز": "Small card at the top with sound and vibration",
+  "بطاقة صغيرة مع الصوت، بدون اهتزاز": "Small card with sound, no vibration",
+  "إشعار النظام فقط، بدون تنبيه داخل التطبيق": "System notification only, no in-app alarm",
+  "إذا لم تسجّل الجرعة (أخذتها أو تخطيتها)، يعود التنبيه بعد الفاصل الزمني حتى عدد المرات المختار. كل تنبيه يرنّ للمدة المختارة.": "If you don't record the dose (taken or skipped), the alert comes back after the interval, up to the chosen number of times. Each alert rings for the chosen duration.",
+  "تأجيل 10 دقائق": "Snooze 10 minutes",
+  "تذكير": "reminder",
   "تكرار الدواء:": "Repeat:",
   "يومياً": "Daily",
   "يوم بعد يوم": "Every other day",
