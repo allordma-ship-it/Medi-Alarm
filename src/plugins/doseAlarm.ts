@@ -10,11 +10,13 @@ export interface NativeAlarm {
   date: string;
   time: string;
   medIds: string[];
+  /** names in the same order as medIds (shown on the lock-screen alarm) */
+  medNames: string[];
   repeat: number;
 }
 
 export interface AlarmAction {
-  type: 'taken';
+  type: 'taken' | 'skipped';
   date: string;
   time: string;
   medIds: string[];

@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import type { Medication } from '../types/medication';
 import { getLanguage, tr } from '../i18n';
+import { buildSafetyPrompt } from '../shared/safetyPrompt';
 
 export interface AISafetyReport {
   summary: string;
@@ -18,26 +19,73 @@ export interface AISafetyReport {
  * Asks the app's own server to run the Gemini analysis.
  * The API key lives only on the server (see server.ts) and is never bundled into the browser.
  */
+const DEVICE_KEY_STORAGE = 'mediremind_gemini_key';
+
+/** The user's own Gemini API key, stored only on this device (never in backups). */
+export function getDeviceGeminiKey(): string {
+  try {
+    return localStorage.getItem(DEVICE_KEY_STORAGE) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setDeviceGeminiKey(key: string): void {
+  try {
+    if (key.trim()) localStorage.setItem(DEVICE_KEY_STORAGE, key.trim());
+    else localStorage.removeItem(DEVICE_KEY_STORAGE);
+  } catch {
+    // storage unavailable
+  }
+}
+
+/** Calls Gemini straight from the phone with the user's own key. */
+async function analyzeOnDevice(medications: Medication[], apiKey: string): Promise<unknown> {
+  const res = await fetch(
+    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: buildSafetyPrompt(medications, getLanguage()) }] }],
+        generationConfig: { responseMimeType: 'application/json' },
+      }),
+    }
+  );
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    if (res.status === 400 || res.status === 401 || res.status === 403) {
+      throw new Error(tr('مفتاح Gemini غير صالح. تحقق منه في الإعدادات.'));
+    }
+    throw new Error(tr('تعذر تشغيل الفحص الذكي حالياً.'));
+  }
+  const text = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('') || '{}';
+  return JSON.parse(text);
+}
+
 export async function analyzeMedicationSafetyWithAI(medications: Medication[]): Promise<AISafetyReport> {
   if (medications.length === 0) {
     throw new Error(tr('لم يتم إدخال أدوية بعد.'));
   }
 
-  // In the APK there is no local server: VITE_API_BASE_URL must point to the deployed server.
+  // In the APK there is no local server: use VITE_API_BASE_URL if it was set at
+  // build time, otherwise the user's own key saved on this phone.
   const apiBase = ((import.meta as any).env?.VITE_API_BASE_URL || '').replace(/\/$/, '');
+  let data: any;
   if (Capacitor.isNativePlatform() && !apiBase) {
-    throw new Error(tr('الفحص الذكي غير متاح في هذه النسخة: لم يتم ضبط عنوان الخادم.'));
-  }
-
-  const response = await fetch(`${apiBase}/api/ai-safety`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ medications, language: getLanguage() }),
-  });
-
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(tr(data?.error || 'تعذر تشغيل الفحص الذكي حالياً.'));
+    const key = getDeviceGeminiKey();
+    if (!key) throw new Error(tr('أضف مفتاح Gemini في الإعدادات لتفعيل الفحص الذكي.'));
+    data = await analyzeOnDevice(medications, key);
+  } else {
+    const response = await fetch(`${apiBase}/api/ai-safety`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ medications, language: getLanguage() }),
+    });
+    data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      throw new Error(tr(data?.error || 'تعذر تشغيل الفحص الذكي حالياً.'));
+    }
   }
 
   return {

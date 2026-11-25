@@ -198,6 +198,7 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
             date: dateStr,
             time,
             medIds: meds.map(x => x.id),
+            medNames: meds.map(x => x.name),
             repeat,
           });
         });
@@ -221,6 +222,9 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
         labels: {
           heading: tr('تنبيه جرعة الدواء الآن'),
           take: tr('أخذت الدواء'),
+          takeAll: tr('أخذت الكل'),
+          takeOne: tr('أخذت'),
+          skip: tr('تخطي'),
           snooze: tr('تأجيل 10 دقائق'),
           stop: tr('إيقاف'),
           channel: tr('منبه مواعيد الأدوية'),

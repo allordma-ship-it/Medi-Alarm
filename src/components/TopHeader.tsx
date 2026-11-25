@@ -1,3 +1,4 @@
+import { Capacitor } from '@capacitor/core';
 import React from 'react';
 import { Cloud, Volume2, VolumeX, Settings } from 'lucide-react';
 import type { UserProfile } from '../types/medication';
@@ -37,7 +38,8 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
 
         {/* Quick Tools */}
         <div className="flex items-center gap-2">
-          {/* Google Drive Status Button */}
+          {/* Google Drive Status Button (web only; the Android app backs up to a file in settings) */}
+          {!Capacitor.isNativePlatform() && (
           <button
             type="button"
             onClick={onOpenDriveModal}
@@ -53,6 +55,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               {isDriveConnected ? 'Drive متصل' : 'نسخ احتياطي'}
             </span>
           </button>
+          )}
 
           {/* Sound Toggle Button */}
           <button

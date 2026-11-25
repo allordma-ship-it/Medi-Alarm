@@ -202,7 +202,7 @@ export default function App() {
       let logs = storedLogs;
       let meds = getStoredMedications();
       for (const action of actions) {
-        if (action.type !== 'taken') continue;
+        if (action.type !== 'taken' && action.type !== 'skipped') continue;
         for (const medId of action.medIds) {
           const med = meds.find(m => m.id === medId);
           if (!med) continue;
@@ -217,13 +217,16 @@ export default function App() {
               medicationName: med.name,
               scheduledDate: action.date,
               scheduledTime: action.time,
-              takenAt: new Date(action.at).toISOString(),
-              status: 'taken',
+              ...(action.type === 'taken'
+                ? { takenAt: new Date(action.at).toISOString(), status: 'taken' as const }
+                : { status: 'skipped' as const, skippedReason: 'تم التخطي من شاشة التنبيه' }),
               dosageTaken: `${med.strengthAmount} ${med.strengthUnit} (${med.doseCount} وحدة)`,
             },
             ...logs,
           ];
-          meds = meds.map(m => (m.id === medId ? { ...m, stock: Math.max(0, m.stock - m.doseCount) } : m));
+          if (action.type === 'taken') {
+            meds = meds.map(m => (m.id === medId ? { ...m, stock: Math.max(0, m.stock - m.doseCount) } : m));
+          }
         }
       }
       if (logs !== storedLogs) {
@@ -713,6 +716,9 @@ export default function App() {
             {activeTab === 'account' && (
               <AccountProfileView
                 userProfile={userProfile}
+                medications={medications}
+                doseLogs={doseLogs}
+                onRestoreData={handleRestoreData}
                 onSaveProfile={handleSaveProfile}
                 onOpenDriveModal={() => setIsDriveModalOpen(true)}
                 isDriveConnected={isDriveConnected}

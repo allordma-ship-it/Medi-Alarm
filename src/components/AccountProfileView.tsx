@@ -15,10 +15,12 @@ import {
   ArrowRight,
   Languages,
 } from 'lucide-react';
-import type { UserProfile, RingtoneOption, AlertMethodOption, ThemeOption } from '../types/medication';
+import type { Medication, DoseLog, UserProfile, RingtoneOption, AlertMethodOption, ThemeOption } from '../types/medication';
 import { soundService } from '../services/sound';
 import { applyTheme } from '../services/theme';
 import { AppIcon } from './AppIcon';
+import { BackupCard } from './BackupCard';
+import { getDeviceGeminiKey, setDeviceGeminiKey } from '../services/geminiSafety';
 import { getLanguage, setLanguage, type AppLanguage } from '../i18n';
 import { Capacitor } from '@capacitor/core';
 import { DoseAlarm } from '../plugins/doseAlarm';
@@ -27,6 +29,9 @@ const currentLanguage = getLanguage();
 
 interface AccountProfileViewProps {
   userProfile: UserProfile;
+  medications: Medication[];
+  doseLogs: DoseLog[];
+  onRestoreData: (medications: Medication[], doseLogs: DoseLog[]) => void;
   onSaveProfile: (profile: UserProfile) => void;
   onOpenDriveModal: () => void;
   isDriveConnected: boolean;
@@ -57,6 +62,9 @@ const ALERT_METHODS: Array<{ id: AlertMethodOption; title: string; icon: string 
 
 export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
   userProfile,
+  medications,
+  doseLogs,
+  onRestoreData,
   onSaveProfile,
   onOpenDriveModal,
   isDriveConnected,
@@ -73,6 +81,8 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
   const [alarmVolume, setAlarmVolume] = useState<number>(userProfile.alarmVolume ?? -1);
 
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [geminiKey, setGeminiKey] = useState(getDeviceGeminiKey());
+  const [geminiKeySaved, setGeminiKeySaved] = useState(false);
 
   // Android: is the alarm allowed to appear over the lock screen?
   const [lockScreenAlarmBlocked, setLockScreenAlarmBlocked] = useState(false);
@@ -439,7 +449,46 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
           </div>
         </div>
 
-        {/* Section 6: Google Drive Cloud Backup */}
+        {/* Backup to a file (works everywhere, also without a Google account) */}
+        <BackupCard medications={medications} doseLogs={doseLogs} onRestore={onRestoreData} />
+
+        {/* AI check in the Android app: the user's own Gemini key, kept on this phone only */}
+        {Capacitor.isNativePlatform() && (
+          <div className="bg-surface rounded-3xl p-5 sm:p-7 border border-line shadow-xs space-y-3">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white">الفحص الذكي (Gemini)</h3>
+            <p className="text-xs text-muted leading-relaxed">
+              لتفعيل التحليل الذكي في التطبيق أدخل مفتاح Gemini API الخاص بك (مجاني من aistudio.google.com/apikey). يُحفظ على هذا الهاتف فقط ولا يدخل في النسخ الاحتياطي.
+            </p>
+            <div className="flex gap-2">
+              <input
+                type="password"
+                value={geminiKey}
+                onChange={e => {
+                  setGeminiKey(e.target.value);
+                  setGeminiKeySaved(false);
+                }}
+                onKeyDown={e => e.key === 'Enter' && e.preventDefault()}
+                autoComplete="off"
+                placeholder="AIza…"
+                className="flex-1 min-w-0 px-3 py-2.5 bg-chip border border-line rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setDeviceGeminiKey(geminiKey);
+                  setGeminiKeySaved(true);
+                }}
+                className="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl cursor-pointer shrink-0"
+              >
+                حفظ المفتاح
+              </button>
+            </div>
+            {geminiKeySaved && <p className="text-xs font-bold text-emerald-700 dark:text-emerald-400">تم حفظ المفتاح.</p>}
+          </div>
+        )}
+
+        {/* Section 6: Google Drive Cloud Backup (web only: Google sign-in isn't set up for the Android app) */}
+        {!Capacitor.isNativePlatform() && (
         <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 transition-colors">
           <div className="text-center sm:text-right">
             <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-center sm:justify-start gap-2">
@@ -456,6 +505,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
             {isDriveConnected ? 'إدارة النسخ الاحتياطي' : 'ربط Google Drive'}
           </button>
         </div>
+        )}
 
         {/* Bottom Actions: حفظ التعديل او الغاء وخروج من حسابي */}
         <div className="sticky bottom-16 sm:bottom-4 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-4 rounded-3xl border border-slate-200/90 dark:border-slate-800 shadow-xl flex items-center justify-between gap-3 mt-6">

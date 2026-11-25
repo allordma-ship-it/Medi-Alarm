@@ -43,3 +43,21 @@ describe('drug identification', () => {
     expect(r.some(i => i.severity === 'high')).toBe(true);
   });
 });
+
+describe('added interactions', () => {
+  const pair = (a: string, b: string) => checkInteractions([med({ name: a }), med({ name: b })]);
+  it('theophylline + ciprofloxacin (either order, Arabic names)', () => {
+    expect(pair('ثيوفيلين', 'Ciprofloxacin')[0]?.severity).toBe('high');
+    expect(pair('Cipro', 'Euphylline')[0]?.severity).toBe('high');
+  });
+  it('amiodarone + warfarin, rifampicin + warfarin', () => {
+    expect(pair('Cordarone', 'Marcoumar Warfarin')[0]?.severity).toBe('high');
+    expect(pair('Rifampicin', 'Warfarin')[0]?.severity).toBe('high');
+  });
+  it('prednisolone + ibuprofen is moderate', () => {
+    expect(pair('Prednisolone', 'Ibuprofen')[0]?.severity).toBe('moderate');
+  });
+  it('no false alarm for unrelated drugs', () => {
+    expect(pair('Theophylline', 'Amoxicillin')).toHaveLength(0);
+  });
+});

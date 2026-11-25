@@ -11,18 +11,49 @@ final class AlarmActions {
 
     private AlarmActions() {}
 
-    /** "Taken": record it for the app, stop ringing and cancel the remaining repeats of this dose. */
+    /** "Taken" for all medications of this alarm. */
     static void take(Context ctx, JSONObject alarm) {
+        takeMeds(ctx, alarm, remainingMeds(ctx, alarm));
+    }
+
+    /**
+     * "Taken" for some medications. When nothing is left for this dose time,
+     * ringing stops and the remaining repeats are cancelled.
+     */
+    static void takeMeds(Context ctx, JSONObject alarm, JSONArray meds) {
+        finishMeds(ctx, alarm, meds, "taken");
+    }
+
+    /** "Skip" the medications not taken yet. */
+    static void skip(Context ctx, JSONObject alarm) {
+        finishMeds(ctx, alarm, remainingMeds(ctx, alarm), "skipped");
+    }
+
+    private static void finishMeds(Context ctx, JSONObject alarm, JSONArray meds, String type) {
         String date = alarm.optString("date");
         String time = alarm.optString("time");
-        JSONArray meds = alarm.optJSONArray("medIds");
-        if (meds == null) meds = new JSONArray();
-
-        AlarmStore.markDone(ctx, date, time, meds);
-        record(ctx, "taken", date, time, meds);
-        cancelSlot(ctx, date, time);
         AlarmSoundService.stopRinging();
-        AlarmScheduler.dismiss(ctx, alarm.optInt("id"));
+        if (meds.length() > 0) {
+            AlarmStore.markDone(ctx, date, time, meds);
+            record(ctx, type, date, time, meds);
+        }
+        if (AlarmStore.allDone(ctx, alarm)) {
+            cancelSlot(ctx, date, time);
+            AlarmScheduler.dismiss(ctx, alarm.optInt("id"));
+        }
+    }
+
+    /** Medications of this alarm that are neither taken nor skipped yet. */
+    static JSONArray remainingMeds(Context ctx, JSONObject alarm) {
+        JSONArray all = alarm.optJSONArray("medIds");
+        JSONArray left = new JSONArray();
+        if (all == null) return left;
+        java.util.Set<String> done = AlarmStore.getDone(ctx);
+        String prefix = alarm.optString("date") + "|" + alarm.optString("time") + "|";
+        for (int i = 0; i < all.length(); i++) {
+            if (!done.contains(prefix + all.optString(i))) left.put(all.optString(i));
+        }
+        return left;
     }
 
     /** "Snooze": stop ringing now and ring again after the snooze time. */

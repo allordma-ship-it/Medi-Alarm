@@ -94,7 +94,28 @@ public class AlarmActivity extends Activity {
         body.setPadding(0, 0, 0, dp(40));
         root.addView(body, wrap());
 
-        root.addView(button(AlarmStore.label(this, "take", "Taken"), 0xFF0D9488, Color.WHITE, v -> {
+        // Several medications at this time: one "taken" button each
+        org.json.JSONArray ids = alarm.optJSONArray("medIds");
+        org.json.JSONArray names = alarm.optJSONArray("medNames");
+        if (ids != null && names != null && ids.length() > 1) {
+            java.util.Set<String> done = AlarmStore.getDone(this);
+            String prefix = alarm.optString("date") + "|" + alarm.optString("time") + "|";
+            for (int i = 0; i < ids.length(); i++) {
+                final String medId = ids.optString(i);
+                boolean isDone = done.contains(prefix + medId);
+                Button one = button((isDone ? "✓ " : "") + names.optString(i) + " — " + AlarmStore.label(this, "takeOne", "Taken"),
+                    isDone ? 0x22FFFFFF : 0x330D9488, Color.WHITE, v -> {
+                        AlarmActions.takeMeds(this, alarm, new org.json.JSONArray().put(medId));
+                        if (AlarmStore.allDone(this, alarm)) finish();
+                        else render(getIntent());
+                    });
+                one.setEnabled(!isDone);
+                root.addView(one, full());
+            }
+        }
+
+        boolean several = ids != null && ids.length() > 1;
+        root.addView(button(AlarmStore.label(this, several ? "takeAll" : "take", "Taken"), 0xFF0D9488, Color.WHITE, v -> {
             AlarmActions.take(this, alarm);
             finish();
         }), full());
@@ -102,10 +123,20 @@ public class AlarmActivity extends Activity {
             AlarmActions.snooze(this, alarm);
             finish();
         }), full());
-        root.addView(button(AlarmStore.label(this, "stop", "Stop"), 0x00000000, 0xFFBBDEFB, v -> {
+
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, dp(52), 1f);
+        half.setMargins(dp(4), dp(6), dp(4), dp(6));
+        row.addView(button(AlarmStore.label(this, "skip", "Skip"), 0x00000000, 0xFFBBDEFB, v -> {
+            AlarmActions.skip(this, alarm);
+            finish();
+        }), half);
+        row.addView(button(AlarmStore.label(this, "stop", "Stop"), 0x00000000, 0xFFBBDEFB, v -> {
             AlarmActions.stop(this, alarm);
             finish();
-        }), full());
+        }), half);
+        root.addView(row, wrap());
 
         setContentView(root);
     }

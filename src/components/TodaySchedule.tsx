@@ -208,6 +208,14 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
     return `${String(currentTime.getHours()).padStart(2, '0')}:${String(currentTime.getMinutes()).padStart(2, '0')}`;
   }, [currentTime]);
 
+  const asNeededMeds = useMemo(
+    () =>
+      medications.filter(
+        m => m.frequency === 'as_needed' && (!m.startDate || todayStr >= m.startDate) && (!m.endDate || todayStr <= m.endDate)
+      ),
+    [medications, todayStr]
+  );
+
   // Compute all scheduled slots for today based on active medications
   const allTodaySlots = useMemo(() => {
     const rawSlots: Array<{
@@ -1064,6 +1072,39 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
             </div>
           )}
         </>
+      )}
+
+      {/* "As needed" medications: no fixed times, logged when taken */}
+      {asNeededMeds.length > 0 && (
+        <div className="space-y-3 pt-2">
+          <h3 className="text-base font-black text-slate-900 dark:text-white">أدوية عند الحاجة</h3>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            {asNeededMeds.map(med => {
+              const takenToday = doseLogs.filter(
+                l => l.medicationId === med.id && l.scheduledDate === todayStr && l.status === 'taken'
+              ).length;
+              return (
+                <div key={med.id} className="bg-surface rounded-3xl p-4 ps-5 border border-line border-s-4 border-s-line shadow-[0_2px_6px_rgba(15,23,42,0.06)] flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="font-black text-slate-900 dark:text-white truncate">{med.name}</p>
+                    <p className="text-xs text-muted">
+                      {med.doseCount} × {med.strengthAmount} {med.strengthUnit}
+                      {takenToday > 0 && <span> · {`أُخذت اليوم: ${takenToday}`}</span>}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onTakeDose(med.id, currentTimeStr)}
+                    className="px-4 py-2.5 bg-action hover:bg-action-hover text-white rounded-2xl font-bold text-xs flex items-center gap-1.5 shrink-0 cursor-pointer"
+                  >
+                    <Check className="w-4 h-4 stroke-[3]" />
+                    <span>أخذت جرعة الآن</span>
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       )}
       </div>
 
