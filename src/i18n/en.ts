@@ -2,6 +2,18 @@
 // Keys are the exact Arabic texts with whitespace collapsed.
 
 export const EN_STRINGS: Record<string, string> = {
+  "مستوى صوت التنبيه": "Alarm volume",
+  "حسب صوت المنبه في الهاتف": "Phone's alarm volume",
+  "منخفض (25%)": "Low (25%)",
+  "متوسط (50%)": "Medium (50%)",
+  "مرتفع (75%)": "High (75%)",
+  "أعلى صوت (100%)": "Maximum (100%)",
+  "يُطبّق على صوت تنبيه التطبيق فقط، ويعود صوت الهاتف كما كان بعد انتهاء الرنين.": "Applies to this app's alarm only; the phone's volume is restored after ringing.",
+  "منبه الأدوية": "Medication Alarm",
+  "شعار منبه الأدوية": "Medication Alarm logo",
+  "نسخة احتياطية لبيانات تطبيق منبه الأدوية": "Medication Alarm backup",
+  "إضافة موعد": "Add time",
+  "جرب البحث بكلمة أخرى أو أضف دواءً جديداً من الزر أعلاه.": "Try another search term, or add a medication with the button above.",
   "شاشة التنبيه على القفل غير مسموحة": "Lock-screen alarm not allowed",
   "اسمح للتطبيق بعرض التنبيه بملء الشاشة حتى تستطيع تسجيل الجرعة أو تأجيلها دون فتح القفل.": "Allow full-screen alerts so you can record or snooze a dose without unlocking.",
   "فتح الإعدادات": "Open settings",
@@ -460,7 +472,7 @@ export const EN_STRINGS: Record<string, string> = {
   "صيغة ملف النسخة الاحتياطية غير صالحة": "Invalid backup file format",
   "تذكير مواعيد الأدوية": "Medication reminders",
   "تنبيهات مواعيد الجرعات": "Dose time alerts",
-  "تذكير الدواء الذكي | MediRemind": "MediRemind – Smart Medication Reminder",
+  "منبه الأدوية | MediRemind": "Medication Alarm",
 };
 
 /** Patterns with placeholders {0}, {1}… for texts built from variables. */

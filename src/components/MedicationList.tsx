@@ -171,14 +171,8 @@ export const MedicationList: React.FC<MedicationListProps> = ({
             <Pill className="w-8 h-8" />
           </div>
           <h3 className="font-bold text-slate-700 dark:text-slate-200 text-base mb-1">لم يتم العثور على أدوية مطابقة</h3>
-          <p className="text-xs text-slate-500 dark:text-slate-400 mb-4">جرب البحث بكلمة أخرى أو أضف دواءً جديداً الآن.</p>
-          <button
-            type="button"
-            onClick={onOpenAddPage}
-            className="px-5 py-2.5 bg-teal-600 text-white rounded-xl text-xs font-bold cursor-pointer"
-          >
-            إضافة دواء جديد الآن
-          </button>
+          {/* The single "add" button is in the header above */}
+          <p className="text-xs text-slate-500 dark:text-slate-400">جرب البحث بكلمة أخرى أو أضف دواءً جديداً من الزر أعلاه.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">

@@ -106,8 +106,35 @@ final class AlarmScheduler {
 
     // ---------------------------------------------------------------- channel
 
-    /** One channel per tone / ring length / vibration (Android fixes these per channel). */
+    private static final String SILENT_CHANNEL = CHANNEL_PREFIX + "silent_v1";
+
+    /**
+     * Silent channel: AlarmSoundService plays the sound with the app's own volume.
+     * Sound channel (fallback if the service can't start): one per tone /
+     * ring length / vibration, since Android fixes these per channel.
+     */
+    static String ensureChannel(Context ctx, boolean silent) {
+        String soundId = ensureSoundChannel(ctx);
+        if (!silent || Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return soundId;
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null && nm.getNotificationChannel(SILENT_CHANNEL) == null) {
+            NotificationChannel ch = new NotificationChannel(
+                SILENT_CHANNEL, AlarmStore.label(ctx, "channel", "Medication alarms"), NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription(AlarmStore.label(ctx, "channelDescription", "Dose alarms"));
+            ch.setSound(null, null);
+            ch.enableVibration(false);
+            ch.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
+            ch.setBypassDnd(true);
+            nm.createNotificationChannel(ch);
+        }
+        return SILENT_CHANNEL;
+    }
+
     static String ensureChannel(Context ctx) {
+        return ensureChannel(ctx, true);
+    }
+
+    private static String ensureSoundChannel(Context ctx) {
         JSONObject s = AlarmStore.getSettings(ctx);
         String tone = s.optString("tone", "gentle");
         int seconds = s.optInt("ringSeconds", 15);
@@ -140,7 +167,8 @@ final class AlarmScheduler {
         // Remove channels of older settings / older app versions
         for (NotificationChannel old : nm.getNotificationChannels()) {
             String oid = old.getId();
-            if (!oid.equals(id) && (oid.startsWith(CHANNEL_PREFIX) || oid.startsWith("mr_") || oid.startsWith("dose_"))) {
+            if (!oid.equals(id) && !oid.equals(SILENT_CHANNEL)
+                && (oid.startsWith(CHANNEL_PREFIX) || oid.startsWith("mr_") || oid.startsWith("dose_"))) {
                 nm.deleteNotificationChannel(oid);
             }
         }
@@ -149,11 +177,20 @@ final class AlarmScheduler {
 
     // ---------------------------------------------------------------- notify
 
-    static void showAlarm(Context ctx, JSONObject alarm) {
+    /** Posts the alarm notification itself (fallback when the sound service can't run). */
+    static void showAlarm(Context ctx, JSONObject alarm, boolean silent) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
+        try {
+            nm.notify(alarm.optInt("id"), buildAlarmNotification(ctx, alarm, silent));
+        } catch (SecurityException e) {
+            // notification permission not granted
+        }
+    }
+
+    static Notification buildAlarmNotification(Context ctx, JSONObject alarm, boolean silent) {
         int id = alarm.optInt("id");
-        String channelId = ensureChannel(ctx);
+        String channelId = ensureChannel(ctx, silent);
 
         Intent full = new Intent(ctx, AlarmActivity.class);
         full.putExtra(EXTRA_ALARM_ID, id);
@@ -177,11 +214,8 @@ final class AlarmScheduler {
             .addAction(0, AlarmStore.label(ctx, "snooze", "Snooze"), actionPendingIntent(ctx, id, ACTION_SNOOZE))
             .addAction(0, AlarmStore.label(ctx, "stop", "Stop"), actionPendingIntent(ctx, id, ACTION_STOP))
             .setDeleteIntent(actionPendingIntent(ctx, id, ACTION_STOP));
-        try {
-            nm.notify(id, b.build());
-        } catch (SecurityException e) {
-            // notification permission not granted
-        }
+        if (silent) b.setSilent(true);
+        return b.build();
     }
 
     static void dismiss(Context ctx, int id) {

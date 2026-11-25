@@ -21,11 +21,13 @@ final class AlarmActions {
         AlarmStore.markDone(ctx, date, time, meds);
         record(ctx, "taken", date, time, meds);
         cancelSlot(ctx, date, time);
+        AlarmSoundService.stopRinging();
         AlarmScheduler.dismiss(ctx, alarm.optInt("id"));
     }
 
     /** "Snooze": stop ringing now and ring again after the snooze time. */
     static void snooze(Context ctx, JSONObject alarm) {
+        AlarmSoundService.stopRinging();
         AlarmScheduler.dismiss(ctx, alarm.optInt("id"));
         int minutes = AlarmStore.getSettings(ctx).optInt("snoozeMinutes", 10);
         try {
@@ -42,6 +44,7 @@ final class AlarmActions {
 
     /** "Stop": silence this alert only; later repeats still come if the dose isn't recorded. */
     static void stop(Context ctx, JSONObject alarm) {
+        AlarmSoundService.stopRinging();
         AlarmScheduler.dismiss(ctx, alarm.optInt("id"));
     }
 

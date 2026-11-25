@@ -19,6 +19,8 @@ export interface AlertSettings {
   fullScreen: boolean;
   /** Ring inside the app at all ("notifications" = system notification only). */
   inApp: boolean;
+  /** Alarm volume in % of maximum (25–100), or -1 to keep the phone's alarm volume. */
+  volume: number;
 }
 
 const TONES: RingtoneOption[] = ['gentle', 'chime', 'bell', 'pulse'];
@@ -47,6 +49,7 @@ export function getAlertSettings(profile: Partial<UserProfile>): AlertSettings {
     vibrate: method !== 'sound',
     fullScreen: method === 'visual_sound',
     inApp: method !== 'notifications',
+    volume: [25, 50, 75, 100].includes(Number(profile.alarmVolume)) ? Number(profile.alarmVolume) : -1,
   };
 }
 

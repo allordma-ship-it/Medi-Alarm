@@ -31,7 +31,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           <AppIcon size="md" />
 
           <h1 className="text-base sm:text-lg font-black text-slate-900 dark:text-white tracking-tight">
-            تذكير الدواء الذكي
+            منبه الأدوية
           </h1>
         </div>
 

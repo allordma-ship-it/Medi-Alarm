@@ -109,6 +109,9 @@ export default function App() {
   };
 
   const alertSettings = useMemo(() => getAlertSettings(userProfile), [userProfile]);
+  useEffect(() => {
+    soundService.volume = alertSettings.volume < 0 ? 1 : alertSettings.volume / 100;
+  }, [alertSettings.volume]);
 
   // Monitor due doses: first alert at the dose time, then repeats every
   // `intervalMinutes` while the dose is neither taken nor skipped.

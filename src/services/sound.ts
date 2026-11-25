@@ -7,6 +7,8 @@ import type { RingtoneOption } from '../types/medication';
 class SoundService {
   private ctx: AudioContext | null = null;
   public enabled: boolean = true;
+  /** 0..1 multiplier for the alarm tones (app volume setting). */
+  public volume: number = 1;
 
   private getContext(): AudioContext | null {
     if (typeof window === 'undefined') return null;
@@ -42,7 +44,7 @@ class SoundService {
           const g = ctx.createGain();
           osc.type = 'sine';
           osc.frequency.setValueAtTime(note.freq, now + note.time);
-          g.gain.setValueAtTime(note.gain, now + note.time);
+          g.gain.setValueAtTime(Math.max(0.002, note.gain * this.volume), now + note.time);
           g.gain.exponentialRampToValueAtTime(0.001, now + note.time + note.dur);
           osc.connect(g);
           g.connect(ctx.destination);
@@ -64,7 +66,7 @@ class SoundService {
           const g = ctx.createGain();
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(note.freq, now + note.time);
-          g.gain.setValueAtTime(0.2, now + note.time);
+          g.gain.setValueAtTime(Math.max(0.002, 0.2 * this.volume), now + note.time);
           g.gain.exponentialRampToValueAtTime(0.001, now + note.time + note.dur);
           osc.connect(g);
           g.connect(ctx.destination);
@@ -85,7 +87,7 @@ class SoundService {
           const g = ctx.createGain();
           osc.type = 'sine';
           osc.frequency.setValueAtTime(note.freq, now + note.time);
-          g.gain.setValueAtTime(0.24, now + note.time);
+          g.gain.setValueAtTime(Math.max(0.002, 0.24 * this.volume), now + note.time);
           g.gain.exponentialRampToValueAtTime(0.001, now + note.time + note.dur);
           osc.connect(g);
           g.connect(ctx.destination);
@@ -107,7 +109,7 @@ class SoundService {
           const g = ctx.createGain();
           osc.type = 'square';
           osc.frequency.setValueAtTime(note.freq, now + note.time);
-          g.gain.setValueAtTime(0.12, now + note.time);
+          g.gain.setValueAtTime(Math.max(0.002, 0.12 * this.volume), now + note.time);
           g.gain.exponentialRampToValueAtTime(0.001, now + note.time + note.dur);
           osc.connect(g);
           g.connect(ctx.destination);

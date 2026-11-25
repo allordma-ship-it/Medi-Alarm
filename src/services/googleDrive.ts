@@ -83,7 +83,7 @@ export async function saveBackupToDrive(payload: DriveBackupPayload): Promise<Dr
       body: JSON.stringify({
         name: BACKUP_FILE_NAME,
         mimeType: 'application/json',
-        description: 'نسخة احتياطية لبيانات تذكير الأدوية والجرعات من تطبيق تذكير الدواء الذكي',
+        description: 'نسخة احتياطية لبيانات تطبيق منبه الأدوية',
       }),
     });
 

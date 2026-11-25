@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.mediremind.app',
-  appName: 'MediRemind',
+  appName: 'منبه الأدوية',
   webDir: 'dist',
   plugins: {
     LocalNotifications: {

@@ -29,6 +29,8 @@ export interface DoseAlarmPlugin {
       tone: string;
       ringSeconds: number;
       vibrate: boolean;
+      /** % of max alarm volume, -1 = phone's level */
+      volume: number;
       snoozeMinutes: number;
       rtl: boolean;
       labels: Record<string, string>;

@@ -35,7 +35,7 @@ export const AppIcon: React.FC<AppIconProps> = ({
       {/* Light mode: bright blue squircle that matches the primary colour */}
       <img
         src={useFallback ? '/assets/app_icon.png' : '/assets/app_icon_blue.svg'}
-        alt="شعار تذكير الدواء"
+        alt="شعار منبه الأدوية"
         onError={() => setUseFallback(true)}
         className="w-full h-full object-contain dark:hidden"
         draggable={false}
@@ -43,7 +43,7 @@ export const AppIcon: React.FC<AppIconProps> = ({
       {/* Night mode: navy squircle that blends with the dark surfaces */}
       <img
         src={useFallback ? '/assets/app_icon.png' : '/assets/app_icon.svg'}
-        alt="شعار تذكير الدواء"
+        alt="شعار منبه الأدوية"
         onError={() => setUseFallback(true)}
         className="w-full h-full object-contain hidden dark:block"
         draggable={false}

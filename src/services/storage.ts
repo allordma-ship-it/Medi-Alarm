@@ -55,6 +55,7 @@ export const DEFAULT_USER_PROFILE: UserProfile = {
   repeatCount: 3,
   reminderIntervalMinutes: 10,
   ringDurationSeconds: 15,
+  alarmVolume: -1,
   theme: 'light',
   updatedAt: new Date().toISOString(),
 };

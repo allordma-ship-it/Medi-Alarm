@@ -105,6 +105,7 @@ export interface UserProfile {
   repeatCount: number; // e.g. 1, 2, 3, 5, 0 for infinite until taken
   reminderIntervalMinutes: number; // interval between repeated reminders (e.g. 5, 10, 15 minutes)
   ringDurationSeconds: number; // how long chime plays (e.g. 5, 10, 15, 30 seconds)
+  alarmVolume?: number; // 25 | 50 | 75 | 100 (% of max), -1 or missing = phone's alarm volume
   theme: ThemeOption;
   updatedAt: string;
 }

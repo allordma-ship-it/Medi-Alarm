@@ -25,3 +25,11 @@ describe('alert settings', () => {
     expect(s).toMatchObject({ ringSeconds: 15, tone: 'gentle', intervalMinutes: 10 });
   });
 });
+
+describe('alarm volume', () => {
+  it('keeps the phone volume unless a level is chosen', () => {
+    expect(getAlertSettings({}).volume).toBe(-1);
+    expect(getAlertSettings({ alarmVolume: 75 }).volume).toBe(75);
+    expect(getAlertSettings({ alarmVolume: 33 }).volume).toBe(-1);
+  });
+});

@@ -186,8 +186,8 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
   const currentHour = currentTime.getHours();
   const greeting = useMemo(() => {
     const hour = currentHour;
-    const name = userProfile.name?.trim();
-    const suffix = name ? `، ${name}` : '';
+    // No name in the greeting (the name field was removed from settings)
+    const suffix = '';
     if (hour >= 4 && hour < 12) {
       return `صباح الخير${suffix}`;
     } else if (hour >= 12 && hour < 17) {

@@ -215,6 +215,7 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
         tone: settings.tone,
         ringSeconds: settings.ringSeconds,
         vibrate: settings.vibrate,
+        volume: settings.volume,
         snoozeMinutes: 10,
         rtl: !isEnglish(),
         labels: {

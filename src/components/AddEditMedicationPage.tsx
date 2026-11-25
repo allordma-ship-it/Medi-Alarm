@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   ArrowRight, 
   Plus, 
@@ -89,7 +89,7 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
   const [startDate, setStartDate] = useState<string>(toLocalDateStr());
   const [endDate, setEndDate] = useState<string>('');
   const [times, setTimes] = useState<string[]>(['08:00', '20:00']);
-  const [newTimeInput, setNewTimeInput] = useState('14:00');
+  const timePickerRef = useRef<HTMLInputElement>(null);
   const [stock, setStock] = useState<number>(30);
   const [lowStockThreshold, setLowStockThreshold] = useState<number>(5);
   const [color, setColor] = useState<string>(PRESET_COLORS[0]);
@@ -159,11 +159,23 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
     setLiveWarnings(warnings);
   }, [name, genericName, currentMedications, existingMedication]);
 
-  const handleAddTime = () => {
-    if (!newTimeInput) return;
-    if (times.includes(newTimeInput)) return;
-    const updated = [...times, newTimeInput].sort();
-    setTimes(updated);
+  // Opens the system clock; the chosen time is added right away ("Set" = done)
+  const openTimePicker = () => {
+    const input = timePickerRef.current;
+    if (!input) return;
+    input.value = '';
+    try {
+      input.showPicker();
+    } catch {
+      input.focus();
+      input.click();
+    }
+  };
+
+  const handleTimePicked = (value: string) => {
+    if (!/^\d{2}:\d{2}$/.test(value)) return;
+    setTimes(prev => (prev.includes(value) ? prev : [...prev, value].sort()));
+    if (timePickerRef.current) timePickerRef.current.value = '';
   };
 
   const handleRemoveTime = (timeToRemove: string) => {
@@ -235,14 +247,6 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={handleSubmit}
-          className="px-6 py-2.5 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs sm:text-sm rounded-2xl shadow-md shadow-teal-600/20 active:scale-[0.98] transition-all cursor-pointer flex items-center gap-2"
-        >
-          <Check className="w-4 h-4" />
-          <span>{existingMedication ? 'حفظ التعديلات' : 'حفظ الدواء'}</span>
-        </button>
       </div>
 
       {/* Main Full Page Form Card */}
@@ -537,21 +541,24 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
               ))}
             </div>
 
-            <div className="flex items-center gap-3 pt-2">
-              <input
-                type="time"
-                value={newTimeInput}
-                onChange={e => setNewTimeInput(e.target.value)}
-                className="px-4 py-2 bg-white border border-slate-300 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500"
-              />
+            <div className="relative pt-2">
               <button
                 type="button"
-                onClick={handleAddTime}
-                className="flex items-center gap-1.5 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
+                onClick={openTimePicker}
+                className="flex items-center gap-1.5 px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl transition-colors cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>إضافة موعد جديد</span>
+                <span>إضافة موعد</span>
               </button>
+              {/* Native time picker, opened by the button above */}
+              <input
+                ref={timePickerRef}
+                type="time"
+                aria-label="إضافة موعد"
+                tabIndex={-1}
+                onChange={e => handleTimePicked(e.target.value)}
+                className="absolute bottom-0 start-0 w-px h-px opacity-0 pointer-events-none"
+              />
             </div>
           </div>
         </div>
@@ -641,8 +648,8 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
           </div>
         </div>
 
-        {/* Form Footer */}
-        <div className="pt-6 border-t border-slate-100 flex items-center justify-between gap-4">
+        {/* Form Footer: the only save button, stays visible while scrolling */}
+        <div className="sticky bottom-24 z-20 -mx-2 px-3 py-3 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border border-line rounded-2xl shadow-lg flex items-center justify-between gap-4">
           <button
             type="button"
             onClick={onBack}
@@ -656,7 +663,7 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
             className="px-8 py-3 bg-teal-600 hover:bg-teal-700 text-white font-bold text-sm rounded-2xl shadow-lg shadow-teal-600/20 active:scale-[0.98] transition-all cursor-pointer flex items-center gap-2"
           >
             <Check className="w-5 h-5" />
-            <span>{existingMedication ? 'حفظ التعديلات' : 'إضافة الدواء الآن'}</span>
+            <span>{existingMedication ? 'حفظ التعديلات' : 'حفظ الدواء'}</span>
           </button>
         </div>
       </form>

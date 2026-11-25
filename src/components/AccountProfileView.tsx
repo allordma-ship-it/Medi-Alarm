@@ -70,6 +70,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
   const [repeatCount, setRepeatCount] = useState<number>(userProfile.repeatCount ?? 3);
   const [reminderIntervalMinutes, setReminderIntervalMinutes] = useState<number>(userProfile.reminderIntervalMinutes ?? 10);
   const [ringDurationSeconds, setRingDurationSeconds] = useState<number>(userProfile.ringDurationSeconds ?? 15);
+  const [alarmVolume, setAlarmVolume] = useState<number>(userProfile.alarmVolume ?? -1);
 
   const [savedSuccess, setSavedSuccess] = useState(false);
 
@@ -88,7 +89,11 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
   }, []);
 
   const handleTestRingtone = (toneId: RingtoneOption) => {
+    // Preview at the volume currently selected on this page
+    const saved = soundService.volume;
+    soundService.volume = alarmVolume < 0 ? 1 : alarmVolume / 100;
     soundService.playRingtone(toneId);
+    soundService.volume = saved;
   };
 
   // Cancel edit and exit
@@ -100,6 +105,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
     setRepeatCount(userProfile.repeatCount ?? 3);
     setReminderIntervalMinutes(userProfile.reminderIntervalMinutes ?? 10);
     setRingDurationSeconds(userProfile.ringDurationSeconds ?? 15);
+    setAlarmVolume(userProfile.alarmVolume ?? -1);
     applyTheme(userProfile.theme || 'light');
     if (onExit) {
       onExit();
@@ -118,6 +124,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
       repeatCount: Number(repeatCount),
       reminderIntervalMinutes: Number(reminderIntervalMinutes),
       ringDurationSeconds: Number(ringDurationSeconds),
+      alarmVolume: Number(alarmVolume),
       updatedAt: new Date().toISOString(),
     };
 
@@ -168,29 +175,6 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
       </div>
 
       <form onSubmit={handleSave} className="space-y-5">
-        {/* Section 1: Name */}
-        <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 transition-colors">
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <User className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
-              <span>الاسم</span>
-            </h3>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
-              الاسم
-            </label>
-            <input
-              type="text"
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder="اكتب اسمك"
-              className="w-full px-4 py-3 bg-slate-50 dark:bg-slate-800 border border-emerald-500 rounded-2xl text-sm font-semibold text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:bg-white dark:focus:bg-slate-800 cursor-text transition-all"
-            />
-          </div>
-        </div>
-
         {/* Language (applies immediately) */}
         <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 transition-colors">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
@@ -385,7 +369,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
             إذا لم تسجّل الجرعة (أخذتها أو تخطيتها)، يعود التنبيه بعد الفاصل الزمني حتى عدد المرات المختار. كل تنبيه يرنّ للمدة المختارة.
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
                 تكرار التنبيه
@@ -433,6 +417,24 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
                 <option value={15} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">15 ثانية</option>
                 <option value={30} className="bg-white dark:bg-slate-900 text-slate-900 dark:text-white">30 ثانية</option>
               </select>
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 mb-1.5">
+                مستوى صوت التنبيه
+              </label>
+              <select
+                value={alarmVolume}
+                onChange={e => setAlarmVolume(Number(e.target.value))}
+                className="w-full px-3.5 py-2.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer"
+              >
+                <option value={-1}>حسب صوت المنبه في الهاتف</option>
+                <option value={25}>منخفض (25%)</option>
+                <option value={50}>متوسط (50%)</option>
+                <option value={75}>مرتفع (75%)</option>
+                <option value={100}>أعلى صوت (100%)</option>
+              </select>
+              <p className="text-[11px] text-muted mt-1">يُطبّق على صوت تنبيه التطبيق فقط، ويعود صوت الهاتف كما كان بعد انتهاء الرنين.</p>
             </div>
           </div>
         </div>
