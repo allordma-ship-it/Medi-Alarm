@@ -227,7 +227,8 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
     }> = [];
 
     for (const med of medications) {
-      if (med.frequency !== 'as_needed' && !isScheduledOn(med, todayStr)) continue;
+      // "As needed" medications have no fixed times, so they never appear as due/overdue
+      if (!isScheduledOn(med, todayStr)) continue;
       for (const time of med.times) {
         const existingLog = doseLogs.find(
           l => l.medicationId === med.id && l.scheduledDate === todayStr && l.scheduledTime === time

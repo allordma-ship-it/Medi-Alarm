@@ -154,7 +154,8 @@ export default function App() {
   useEffect(() => {
     const t = setTimeout(() => syncNativeReminders(medications, doseLogs), 1500);
     return () => clearTimeout(t);
-  }, [medications, doseLogs]);
+    // ringtone: pending reminders must move to the channel of the new tone
+  }, [medications, doseLogs, userProfile.ringtone]);
 
   // Keep the reminder window moving forward: refresh when the app comes back
   // to the foreground and once an hour while it is open.

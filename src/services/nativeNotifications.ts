@@ -1,6 +1,7 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications';
-import type { DoseLog, Medication } from '../types/medication';
+import type { DoseLog, Medication, RingtoneOption } from '../types/medication';
+import { getStoredUserProfile } from './storage';
 import { daysAgoStr, isScheduledOn } from '../utils/date';
 import { tr } from '../i18n';
 
@@ -17,7 +18,25 @@ import { tr } from '../i18n';
  * - Lock screen shows no medication names (private visibility).
  */
 
-const CHANNEL_ID = 'dose_reminders';
+const LEGACY_CHANNEL_ID = 'dose_reminders'; // first versions: phone's default sound
+
+/**
+ * Android fixes a channel's sound once it is created, so every ringtone gets
+ * its own channel with its own sound file from res/raw (mr_<tone>.wav).
+ */
+const RINGTONES: Array<{ id: RingtoneOption; name: string }> = [
+  { id: 'gentle', name: 'نغمة هادئة' },
+  { id: 'chime', name: 'نغمة المستشفى' },
+  { id: 'bell', name: 'جرس الكريستال' },
+  { id: 'pulse', name: 'نغمة إيقاعية' },
+];
+const channelFor = (tone: RingtoneOption) => `dose_${tone}`;
+const soundFor = (tone: RingtoneOption) => `mr_${tone}.wav`;
+
+function currentTone(): RingtoneOption {
+  const tone = getStoredUserProfile().ringtone;
+  return RINGTONES.some(r => r.id === tone) ? tone : 'gentle';
+}
 const MAX_PENDING = 400; // Android allows ~500 pending alarms per app
 const MIN_DAYS = 7;
 const MAX_DAYS = 30;
@@ -62,16 +81,24 @@ export async function initNativeNotifications(onOpenDoses: (doses: DueDose[]) =>
       // Not supported on this Android version
     }
 
-    await LocalNotifications.createChannel({
-      id: CHANNEL_ID,
-      name: tr('تذكير مواعيد الأدوية'),
-      description: tr('تنبيهات مواعيد الجرعات'),
-      importance: 5,
-      visibility: 0, // private: lock screen hides the content
-      vibration: true,
-      lights: true,
-      lightColor: '#1E88E5',
-    });
+    for (const r of RINGTONES) {
+      await LocalNotifications.createChannel({
+        id: channelFor(r.id),
+        name: `${tr('تذكير مواعيد الأدوية')} – ${tr(r.name)}`,
+        description: tr('تنبيهات مواعيد الجرعات'),
+        importance: 5,
+        visibility: 0, // private: lock screen hides the content
+        sound: soundFor(r.id),
+        vibration: true,
+        lights: true,
+        lightColor: '#1E88E5',
+      });
+    }
+    try {
+      await LocalNotifications.deleteChannel({ id: LEGACY_CHANNEL_ID });
+    } catch {
+      // already gone
+    }
 
     await LocalNotifications.addListener('localNotificationActionPerformed', action => {
       const extra = action.notification.extra as Partial<ReminderExtra> | undefined;
@@ -109,6 +136,7 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
       await LocalNotifications.cancel({ notifications: toCancel.map(n => ({ id: n.id })) });
     }
 
+    const tone = currentTone();
     const now = new Date();
     const handled = new Set(doseLogs.map(l => `${l.scheduledDate}|${l.medicationId}|${l.scheduledTime}`));
     const notifications: LocalNotificationSchema[] = [];
@@ -136,7 +164,8 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
         const names = meds.map(x => x.name).join('، ');
         notifications.push({
           id: hashId(`dose|${dateStr}|${time}`),
-          channelId: CHANNEL_ID,
+          channelId: channelFor(tone),
+          sound: soundFor(tone),
           title: meds.length === 1 ? tr(`⏰ حان موعد دواء ${meds[0].name}`) : tr(`⏰ حان موعد ${meds.length} أدوية`),
           body:
             meds.length === 1
@@ -166,7 +195,8 @@ export async function scheduleNativeSnooze(med: Medication, dose: DueDose, minut
       notifications: [
         {
           id: hashId(`snooze|${dose.scheduledDate}|${med.id}|${dose.scheduledTime}`),
-          channelId: CHANNEL_ID,
+          channelId: channelFor(currentTone()),
+          sound: soundFor(currentTone()),
           title: tr(`⏰ حان موعد دواء ${med.name}`),
           body: tr(`الجرعة: ${med.doseCount} × ${med.strengthAmount} ${med.strengthUnit} — الساعة ${dose.scheduledTime}`),
           schedule: { at: new Date(Date.now() + minutes * 60 * 1000), allowWhileIdle: true },

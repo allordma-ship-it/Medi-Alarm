@@ -9,6 +9,7 @@ import {
   Sparkles, 
   Package, 
   Check, 
+  Repeat,
   Calendar 
 } from 'lucide-react';
 import type { Medication, MedicationForm, FoodInstruction, FrequencyType } from '../types/medication';
@@ -41,6 +42,24 @@ const FOOD_INSTRUCTIONS: Array<{ id: FoodInstruction; label: string }> = [
   { id: 'anytime', label: 'في أي وقت' },
 ];
 
+const FREQUENCIES: Array<{ id: FrequencyType; label: string }> = [
+  { id: 'daily', label: 'يومياً' },
+  { id: 'every_other_day', label: 'يوم بعد يوم' },
+  { id: 'specific_days', label: 'أيام محددة' },
+  { id: 'as_needed', label: 'عند الحاجة' },
+];
+
+// 0 = Sunday … 6 = Saturday (Date.getDay())
+const WEEK_DAYS: Array<{ id: number; label: string }> = [
+  { id: 6, label: 'السبت' },
+  { id: 0, label: 'الأحد' },
+  { id: 1, label: 'الاثنين' },
+  { id: 2, label: 'الثلاثاء' },
+  { id: 3, label: 'الأربعاء' },
+  { id: 4, label: 'الخميس' },
+  { id: 5, label: 'الجمعة' },
+];
+
 const PRESET_COLORS = [
   '#0284c7', // Sky Blue
   '#0d9488', // Teal
@@ -66,6 +85,9 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
   const [doseCount, setDoseCount] = useState<number>(1);
   const [instructions, setInstructions] = useState<FoodInstruction>('after_meal');
   const [frequency, setFrequency] = useState<FrequencyType>('daily');
+  const [daysOfWeek, setDaysOfWeek] = useState<number[]>([]);
+  const [startDate, setStartDate] = useState<string>(toLocalDateStr());
+  const [endDate, setEndDate] = useState<string>('');
   const [times, setTimes] = useState<string[]>(['08:00', '20:00']);
   const [newTimeInput, setNewTimeInput] = useState('14:00');
   const [stock, setStock] = useState<number>(30);
@@ -86,7 +108,10 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
       setStrengthUnit(existingMedication.strengthUnit);
       setDoseCount(existingMedication.doseCount);
       setInstructions(existingMedication.instructions);
-      setFrequency(existingMedication.frequency);
+      setFrequency(existingMedication.frequency || 'daily');
+      setDaysOfWeek(existingMedication.daysOfWeek || []);
+      setStartDate(existingMedication.startDate || toLocalDateStr());
+      setEndDate(existingMedication.endDate || '');
       setTimes(existingMedication.times || ['08:00']);
       setStock(existingMedication.stock);
       setLowStockThreshold(existingMedication.lowStockThreshold);
@@ -102,6 +127,9 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
       setDoseCount(1);
       setInstructions('after_meal');
       setFrequency('daily');
+      setDaysOfWeek([]);
+      setStartDate(toLocalDateStr());
+      setEndDate('');
       setTimes(['08:00', '20:00']);
       setStock(30);
       setLowStockThreshold(5);
@@ -143,9 +171,20 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
     setTimes(times.filter(t => t !== timeToRemove));
   };
 
+  const toggleDay = (day: number) => {
+    setDaysOfWeek(prev => (prev.includes(day) ? prev.filter(d => d !== day) : [...prev, day].sort()));
+  };
+
+  const scheduleError =
+    frequency === 'specific_days' && daysOfWeek.length === 0
+      ? 'اختر يوماً واحداً على الأقل.'
+      : endDate && endDate < startDate
+      ? 'تاريخ النهاية يجب أن يكون بعد تاريخ البدء.'
+      : '';
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
+    if (!name.trim() || scheduleError) return;
 
     const payload: Medication = {
       id: existingMedication?.id || `med-${Date.now()}`,
@@ -158,7 +197,9 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
       times,
       instructions,
       frequency,
-      startDate: existingMedication?.startDate || toLocalDateStr(),
+      daysOfWeek: frequency === 'specific_days' ? daysOfWeek : undefined,
+      startDate: startDate || toLocalDateStr(),
+      endDate: endDate || undefined,
       stock: Number(stock) || 0,
       lowStockThreshold: Number(lowStockThreshold) || 5,
       color,
@@ -368,6 +409,101 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Repeat pattern & treatment period */}
+          <div className="p-5 bg-slate-50 rounded-3xl border border-slate-200/80 space-y-4">
+            <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+              <Repeat className="w-4 h-4 text-teal-600" />
+              <span>تكرار الدواء:</span>
+            </label>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+              {FREQUENCIES.map(f => (
+                <button
+                  type="button"
+                  key={f.id}
+                  onClick={() => setFrequency(f.id)}
+                  className={`p-3 rounded-2xl border text-xs font-medium text-center transition-all cursor-pointer ${
+                    frequency === f.id
+                      ? 'border-teal-600 bg-teal-600 text-white font-bold shadow-xs'
+                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {frequency === 'specific_days' && (
+              <div className="space-y-2">
+                <span className="block text-xs font-bold text-slate-700">أيام الأسبوع:</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {WEEK_DAYS.map(d => (
+                    <button
+                      type="button"
+                      key={d.id}
+                      onClick={() => toggleDay(d.id)}
+                      aria-pressed={daysOfWeek.includes(d.id)}
+                      className={`px-3 py-2 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
+                        daysOfWeek.includes(d.id)
+                          ? 'border-teal-600 bg-teal-600 text-white'
+                          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-100'
+                      }`}
+                    >
+                      {d.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {frequency === 'every_other_day' && (
+              <p className="text-xs text-slate-500">يبدأ العد من تاريخ البدء: يوم نعم ويوم لا.</p>
+            )}
+            {frequency === 'as_needed' && (
+              <p className="text-xs text-slate-500">لن يرن منبه لهذا الدواء. سجّل الجرعة يدوياً عند تناولها.</p>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">تاريخ البدء</label>
+                <input
+                  type="date"
+                  value={startDate}
+                  onChange={e => setStartDate(e.target.value || toLocalDateStr())}
+                  className="w-full px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">تاريخ النهاية (اختياري)</label>
+                <div className="flex gap-2">
+                  <input
+                    type="date"
+                    value={endDate}
+                    min={startDate}
+                    onChange={e => setEndDate(e.target.value)}
+                    className="flex-1 min-w-0 px-3 py-2.5 bg-white border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  />
+                  {endDate && (
+                    <button
+                      type="button"
+                      onClick={() => setEndDate('')}
+                      className="px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                    >
+                      مستمر
+                    </button>
+                  )}
+                </div>
+                {!endDate && <p className="text-[11px] text-slate-500 mt-1">بدون تاريخ نهاية: علاج مستمر.</p>}
+              </div>
+            </div>
+
+            {scheduleError && (
+              <p className="text-xs font-bold text-red-600 flex items-center gap-1.5">
+                <AlertTriangle className="w-4 h-4" />
+                <span>{scheduleError}</span>
+              </p>
+            )}
           </div>
 
           {/* Schedule Times */}
