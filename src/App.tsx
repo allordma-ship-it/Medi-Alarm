@@ -16,6 +16,7 @@ import {
 } from './services/storage';
 import { initAuth, auth } from './services/auth';
 import { saveBackupToDrive } from './services/googleDrive';
+import { DoseAlarm, type AlarmAction } from './plugins/doseAlarm';
 import { initNativeNotifications, syncNativeReminders, scheduleNativeSnooze, cancelNativeSnooze } from './services/nativeNotifications';
 import { soundService } from './services/sound';
 import { applyTheme } from './services/theme';
@@ -114,6 +115,10 @@ export default function App() {
   useEffect(() => {
     const CATCHUP_MINUTES = Math.min(10, Math.max(1, alertSettings.intervalMinutes - 1)); // fire late if the tab slept
 
+    // In the Android app the native alarm rings in every state (open, closed,
+    // locked) and has its own lock-screen screen, so don't ring twice here.
+    if (Capacitor.isNativePlatform()) return;
+
     const checkAlarms = () => {
       const now = new Date();
       const todayStr = toLocalDateStr(now);
@@ -173,6 +178,71 @@ export default function App() {
     const interval = setInterval(checkAlarms, 10000); // check every 10 seconds
     return () => clearInterval(interval);
   }, [medications, doseLogs, alertSettings]);
+
+  // Doses marked "taken" on the lock-screen alarm: record them in the log
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    let cancelled = false;
+
+    const applyActions = async () => {
+      let actions: AlarmAction[] = [];
+      try {
+        actions = (await DoseAlarm.consumeActions()).actions || [];
+      } catch {
+        return;
+      }
+      if (cancelled || actions.length === 0) return;
+
+      // Storage is always up to date (every change is saved) and, unlike React
+      // state, already filled when the app has just started
+      const storedLogs = getStoredDoseLogs();
+      let logs = storedLogs;
+      let meds = getStoredMedications();
+      for (const action of actions) {
+        if (action.type !== 'taken') continue;
+        for (const medId of action.medIds) {
+          const med = meds.find(m => m.id === medId);
+          if (!med) continue;
+          const exists = logs.some(
+            l => l.medicationId === medId && l.scheduledDate === action.date && l.scheduledTime === action.time
+          );
+          if (exists) continue;
+          logs = [
+            {
+              id: `log-${action.at}-${medId}`,
+              medicationId: medId,
+              medicationName: med.name,
+              scheduledDate: action.date,
+              scheduledTime: action.time,
+              takenAt: new Date(action.at).toISOString(),
+              status: 'taken',
+              dosageTaken: `${med.strengthAmount} ${med.strengthUnit} (${med.doseCount} وحدة)`,
+            },
+            ...logs,
+          ];
+          meds = meds.map(m => (m.id === medId ? { ...m, stock: Math.max(0, m.stock - m.doseCount) } : m));
+        }
+      }
+      if (logs !== storedLogs) {
+        setDoseLogs(logs);
+        saveStoredDoseLogs(logs);
+        setMedications(meds);
+        saveStoredMedications(meds);
+      }
+    };
+
+    applyActions();
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') applyActions();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    const listener = DoseAlarm.addListener('actionsPending', applyActions);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisible);
+      listener.then(h => h.remove()).catch(() => {});
+    };
+  }, []);
 
   // Native (APK) reminders: ring even when the app is closed
   const doseLogsRef = useRef<DoseLog[]>(doseLogs);

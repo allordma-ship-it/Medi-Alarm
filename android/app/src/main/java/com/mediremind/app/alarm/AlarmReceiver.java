@@ -1,0 +1,20 @@
+package com.mediremind.app.alarm;
+
+import android.content.BroadcastReceiver;
+import android.content.Context;
+import android.content.Intent;
+
+import org.json.JSONObject;
+
+/** Fired by AlarmManager at the dose time. */
+public class AlarmReceiver extends BroadcastReceiver {
+    @Override
+    public void onReceive(Context ctx, Intent intent) {
+        int id = intent.getIntExtra(AlarmScheduler.EXTRA_ALARM_ID, 0);
+        JSONObject alarm = AlarmStore.findAlarm(ctx, id);
+        if (alarm == null) return;
+        // Dose already taken/skipped (in the app or from another alert): stay quiet
+        if (AlarmStore.allDone(ctx, alarm)) return;
+        AlarmScheduler.showAlarm(ctx, alarm);
+    }
+}

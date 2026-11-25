@@ -4,7 +4,8 @@ import type { DoseLog, Medication, RingtoneOption } from '../types/medication';
 import { getStoredUserProfile } from './storage';
 import { alertOffsets, alertsPerDose, getAlertSettings, type AlertSettings } from './alertSettings';
 import { daysAgoStr, isScheduledOn } from '../utils/date';
-import { tr } from '../i18n';
+import { tr, isEnglish } from '../i18n';
+import { DoseAlarm, type NativeAlarm } from '../plugins/doseAlarm';
 
 /**
  * Native Android reminders (APK only).
@@ -84,7 +85,7 @@ export async function initNativeNotifications(onOpenDoses: (doses: DueDose[]) =>
       // Not supported on this Android version
     }
 
-    await ensureChannel(currentSettings());
+    // Alarm channels are created by the native DoseAlarm module
 
     await LocalNotifications.addListener('localNotificationActionPerformed', action => {
       const extra = action.notification.extra as Partial<ReminderExtra> | undefined;
@@ -147,18 +148,21 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
   if (!isNativeApp()) return;
 
   try {
+    // Older versions scheduled through the notification plugin: clear those
     const pending = await LocalNotifications.getPending();
-    const toCancel = pending.notifications.filter(n => (n.extra as ReminderExtra | undefined)?.kind !== 'snooze');
-    if (toCancel.length > 0) {
-      await LocalNotifications.cancel({ notifications: toCancel.map(n => ({ id: n.id })) });
+    if (pending.notifications.length > 0) {
+      await LocalNotifications.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
     }
+  } catch {
+    // nothing to clear
+  }
 
+  try {
     const settings = currentSettings();
-    const channelId = await ensureChannel(settings);
     const offsets = alertOffsets(settings);
     const now = new Date();
     const handled = new Set(doseLogs.map(l => `${l.scheduledDate}|${l.medicationId}|${l.scheduledTime}`));
-    const notifications: LocalNotificationSchema[] = [];
+    const alarms: NativeAlarm[] = [];
 
     for (let offset = 0, days = daysAhead(medications, alertsPerDose(settings)); offset < days; offset++) {
       const dateStr = daysAgoStr(-offset, now);
@@ -176,39 +180,56 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
 
       for (const [time, meds] of byTime) {
         const [h, m] = time.split(':').map(Number);
-        const names = meds.map(x => x.name).join('، ');
-        const baseTitle =
-          meds.length === 1 ? tr(`⏰ حان موعد دواء ${meds[0].name}`) : tr(`⏰ حان موعد ${meds.length} أدوية`);
+        const title = meds.length === 1 ? meds[0].name : tr(`حان موعد ${meds.length} أدوية`);
         const body =
           meds.length === 1
-            ? tr(`الجرعة: ${meds[0].doseCount} × ${meds[0].strengthAmount} ${meds[0].strengthUnit} — الساعة ${time}`)
-            : tr(`${names} — الساعة ${time}`);
+            ? tr(`الجرعة: ${meds[0].doseCount} × ${meds[0].strengthAmount} ${meds[0].strengthUnit}`)
+            : meds.map(x => `${x.name} (${x.doseCount} × ${x.strengthAmount} ${x.strengthUnit})`).join('\n');
 
-        // First alert + repeats while the dose isn't recorded. Taking or skipping
-        // the dose triggers a resync, which drops the remaining repeats.
+        // First alert + repeats while the dose isn't recorded
         offsets.forEach((minutesLater, repeat) => {
           const at = new Date(y, mo - 1, d, h, m + minutesLater, 0, 0);
           if (at.getTime() <= now.getTime()) return;
-          const extra: ReminderExtra = { kind: 'dose', repeat, date: dateStr, scheduledTime: time, medicationIds: meds.map(x => x.id) };
-          notifications.push({
+          alarms.push({
             id: hashId(`dose|${dateStr}|${time}|${repeat}`),
-            channelId,
-            sound: soundFor(settings),
-            title: repeat === 0 ? baseTitle : `${baseTitle} (${tr('تذكير')} ${repeat + 1})`,
+            at: at.getTime(),
+            title: repeat === 0 ? title : `${title} (${tr('تذكير')} ${repeat + 1})`,
             body,
-            schedule: { at, allowWhileIdle: true },
-            extra,
-            autoCancel: true,
+            date: dateStr,
+            time,
+            medIds: meds.map(x => x.id),
+            repeat,
           });
         });
       }
     }
 
-    if (notifications.length > 0) {
-      await LocalNotifications.schedule({ notifications });
-    }
+    const recent = daysAgoStr(2, now);
+    const done = doseLogs
+      .filter(l => l.scheduledDate >= recent)
+      .map(l => `${l.scheduledDate}|${l.scheduledTime}|${l.medicationId}`);
+
+    await DoseAlarm.schedule({
+      alarms,
+      settings: {
+        tone: settings.tone,
+        ringSeconds: settings.ringSeconds,
+        vibrate: settings.vibrate,
+        snoozeMinutes: 10,
+        rtl: !isEnglish(),
+        labels: {
+          heading: tr('تنبيه جرعة الدواء الآن'),
+          take: tr('أخذت الدواء'),
+          snooze: tr('تأجيل 10 دقائق'),
+          stop: tr('إيقاف'),
+          channel: tr('منبه مواعيد الأدوية'),
+          channelDescription: tr('تنبيهات مواعيد الجرعات'),
+        },
+      },
+      done,
+    });
   } catch (e) {
-    console.warn('Failed to schedule native reminders:', e);
+    console.warn('Failed to schedule native alarms:', e);
   }
 }
 

@@ -1,0 +1,45 @@
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core';
+
+/** Native dose alarm (android/app/src/main/java/com/mediremind/app/alarm). */
+export interface NativeAlarm {
+  id: number;
+  /** epoch ms */
+  at: number;
+  title: string;
+  body: string;
+  date: string;
+  time: string;
+  medIds: string[];
+  repeat: number;
+}
+
+export interface AlarmAction {
+  type: 'taken';
+  date: string;
+  time: string;
+  medIds: string[];
+  /** epoch ms when the button was pressed */
+  at: number;
+}
+
+export interface DoseAlarmPlugin {
+  schedule(options: {
+    alarms: NativeAlarm[];
+    settings: {
+      tone: string;
+      ringSeconds: number;
+      vibrate: boolean;
+      snoozeMinutes: number;
+      rtl: boolean;
+      labels: Record<string, string>;
+    };
+    /** "date|time|medId" of doses already taken/skipped */
+    done: string[];
+  }): Promise<void>;
+  consumeActions(): Promise<{ actions: AlarmAction[] }>;
+  getStatus(): Promise<{ exactAlarms: boolean; fullScreen: boolean }>;
+  openFullScreenSettings(): Promise<void>;
+  addListener(event: 'actionsPending', cb: () => void): Promise<PluginListenerHandle>;
+}
+
+export const DoseAlarm = registerPlugin<DoseAlarmPlugin>('DoseAlarm');

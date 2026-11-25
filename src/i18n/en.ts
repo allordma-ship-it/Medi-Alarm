@@ -2,6 +2,11 @@
 // Keys are the exact Arabic texts with whitespace collapsed.
 
 export const EN_STRINGS: Record<string, string> = {
+  "شاشة التنبيه على القفل غير مسموحة": "Lock-screen alarm not allowed",
+  "اسمح للتطبيق بعرض التنبيه بملء الشاشة حتى تستطيع تسجيل الجرعة أو تأجيلها دون فتح القفل.": "Allow full-screen alerts so you can record or snooze a dose without unlocking.",
+  "فتح الإعدادات": "Open settings",
+  "إيقاف": "Stop",
+  "منبه مواعيد الأدوية": "Medication alarms",
   "شاشة تنبيه كاملة مع الصوت والاهتزاز": "Full-screen alarm with sound and vibration",
   "بطاقة صغيرة أعلى الشاشة مع الصوت والاهتزاز": "Small card at the top with sound and vibration",
   "بطاقة صغيرة مع الصوت، بدون اهتزاز": "Small card with sound, no vibration",
@@ -460,6 +465,8 @@ export const EN_STRINGS: Record<string, string> = {
 
 /** Patterns with placeholders {0}, {1}… for texts built from variables. */
 export const EN_PATTERNS: Array<[string, string]> = [
+  ["حان موعد {0} أدوية", "{0} medications due now"],
+  ["الجرعة: {0} × {1} {2}", "Dose: {0} × {1} {2}"],
   ["⏰ حان موعد {0} أدوية", "⏰ {0} medications due now"],
   ["{0} — الساعة {1}", "{0} — at {1}"],
   ["{0} دقيقة ({1} ساعات و {2} دقيقة)", "{0} min ({1} h {2} min)"],
