@@ -41,6 +41,7 @@ final class AlarmActions {
             cancelSlot(ctx, date, time);
             AlarmScheduler.dismiss(ctx, alarm.optInt("id"));
         }
+        NextDoseWidget.updateAll(ctx);
     }
 
     /** Medications of this alarm that are neither taken nor skipped yet. */

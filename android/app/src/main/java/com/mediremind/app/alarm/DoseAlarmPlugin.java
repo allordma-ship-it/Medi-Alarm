@@ -6,7 +6,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.print.PrintAttributes;
+import android.print.PrintManager;
 import android.provider.Settings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -28,6 +32,8 @@ import java.util.Set;
 public class DoseAlarmPlugin extends Plugin {
 
     private static WeakReference<DoseAlarmPlugin> instance = new WeakReference<>(null);
+    /** Kept alive until the print job has read the page. */
+    private WebView printWebView;
 
     @Override
     public void load() {
@@ -68,6 +74,7 @@ public class DoseAlarmPlugin extends Plugin {
             AlarmStore.setAlarms(ctx, next);
             AlarmScheduler.ensureChannel(ctx);
             AlarmScheduler.rescheduleAll(ctx, previous);
+            NextDoseWidget.updateAll(ctx);
             call.resolve();
         } catch (JSONException e) {
             call.reject("Invalid alarm data", e);
@@ -125,6 +132,32 @@ public class DoseAlarmPlugin extends Plugin {
             ctx.startActivity(fallback);
         }
         call.resolve();
+    }
+
+    /**
+     * Opens the Android print dialog for an HTML page (e.g. the doctor's
+     * report); the user can print it or choose "Save as PDF".
+     */
+    @PluginMethod
+    public void printHtml(PluginCall call) {
+        final String html = call.getString("html", "");
+        final String job = call.getString("jobName", "report");
+        getActivity().runOnUiThread(() -> {
+            WebView wv = new WebView(getActivity());
+            wv.setWebViewClient(new WebViewClient() {
+                @Override
+                public void onPageFinished(WebView view, String url) {
+                    PrintManager pm = (PrintManager) getActivity().getSystemService(Context.PRINT_SERVICE);
+                    if (pm != null) {
+                        pm.print(job, view.createPrintDocumentAdapter(job),
+                            new PrintAttributes.Builder().setMediaSize(PrintAttributes.MediaSize.ISO_A4).build());
+                    }
+                }
+            });
+            printWebView = wv;
+            wv.loadDataWithBaseURL(null, html, "text/html", "UTF-8", null);
+            call.resolve();
+        });
     }
 
     /** Keep only recent handled-dose keys ("YYYY-MM-DD|HH:mm|id"): the last few days are enough. */

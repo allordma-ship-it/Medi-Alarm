@@ -12,11 +12,13 @@ import {
   Award, 
   Search,
   Trash2,
-  FileSpreadsheet
+  FileSpreadsheet,
+  FileText,
 } from 'lucide-react';
 import type { Medication, DoseLog, DoseStatus } from '../types/medication';
 import { toLocalDateStr, daysAgoStr } from '../utils/date';
 import { tr, uiLocale, isEnglish } from '../i18n';
+import { printDoctorReport } from '../services/doctorReport';
 
 interface HistoryTrackerProps {
   medications: Medication[];
@@ -477,19 +479,30 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
                 <span>تصدير تقرير الجرعات للطبيب المعالج</span>
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md">
-                قم بتنزيل سجل الجرعات الدقيق بصيغة CSV لطباعته ومشاركته مع طبيبك أو الصيدلي في زيارتك القادمة.
+                تقرير آخر 30 يوماً: نسبة الالتزام لكل دواء والجرعات الفائتة وسجل الجرعات. اطبعه أو احفظه PDF وشاركه مع طبيبك.
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={handleExportCSV}
-              disabled={doseLogs.length === 0}
-              className="flex items-center gap-2 px-5 py-3 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-2xl shadow-md shadow-teal-600/20 transition-all cursor-pointer disabled:opacity-50 shrink-0"
-            >
-              <Download className="w-4 h-4" />
-              <span>تحميل التقرير (CSV)</span>
-            </button>
+            <div className="flex flex-col gap-2 shrink-0 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => printDoctorReport(medications, doseLogs).catch(() => {})}
+                disabled={medications.length === 0}
+                className="flex items-center justify-center gap-2 px-5 py-3 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-2xl shadow-xs transition-all cursor-pointer disabled:opacity-50"
+              >
+                <FileText className="w-4 h-4" />
+                <span>تقرير PDF للطبيب</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportCSV}
+                disabled={doseLogs.length === 0}
+                className="flex items-center justify-center gap-2 px-5 py-2.5 border border-line text-chip-fg hover:bg-chip font-bold text-xs rounded-2xl transition-all cursor-pointer disabled:opacity-50"
+              >
+                <Download className="w-4 h-4" />
+                <span>تحميل الجدول (CSV)</span>
+              </button>
+            </div>
           </div>
         </div>
       )}

@@ -150,8 +150,9 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
   try {
     // Older versions scheduled through the notification plugin: clear those
     const pending = await LocalNotifications.getPending();
-    if (pending.notifications.length > 0) {
-      await LocalNotifications.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
+    const legacy = pending.notifications.filter(n => (n.extra as { kind?: string } | undefined)?.kind !== 'stock');
+    if (legacy.length > 0) {
+      await LocalNotifications.cancel({ notifications: legacy.map(n => ({ id: n.id })) });
     }
   } catch {
     // nothing to clear
@@ -229,6 +230,10 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
           stop: tr('إيقاف'),
           channel: tr('منبه مواعيد الأدوية'),
           channelDescription: tr('تنبيهات مواعيد الجرعات'),
+          nextDose: tr('الجرعة القادمة'),
+          noDose: tr('لا توجد جرعات قادمة'),
+          today: tr('اليوم'),
+          tomorrow: tr('غداً'),
         },
       },
       done,

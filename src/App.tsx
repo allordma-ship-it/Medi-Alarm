@@ -17,6 +17,7 @@ import {
 import { initAuth, auth } from './services/auth';
 import { saveBackupToDrive } from './services/googleDrive';
 import { DoseAlarm, type AlarmAction } from './plugins/doseAlarm';
+import { syncStockReminders } from './services/stockReminders';
 import { initNativeNotifications, syncNativeReminders, scheduleNativeSnooze, cancelNativeSnooze } from './services/nativeNotifications';
 import { soundService } from './services/sound';
 import { applyTheme } from './services/theme';
@@ -274,7 +275,10 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const t = setTimeout(() => syncNativeReminders(medications, doseLogs), 1500);
+    const t = setTimeout(async () => {
+      await syncNativeReminders(medications, doseLogs);
+      await syncStockReminders(medications);
+    }, 1500);
     return () => clearTimeout(t);
     // ringtone: pending reminders must move to the channel of the new tone
   }, [medications, doseLogs, alertSettings]);

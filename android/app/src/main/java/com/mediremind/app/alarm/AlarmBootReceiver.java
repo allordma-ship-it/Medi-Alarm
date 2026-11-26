@@ -9,5 +9,6 @@ public class AlarmBootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context ctx, Intent intent) {
         AlarmScheduler.rescheduleAll(ctx, null);
+        NextDoseWidget.updateAll(ctx);
     }
 }

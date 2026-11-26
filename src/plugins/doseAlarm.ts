@@ -43,6 +43,8 @@ export interface DoseAlarmPlugin {
   consumeActions(): Promise<{ actions: AlarmAction[] }>;
   getStatus(): Promise<{ exactAlarms: boolean; fullScreen: boolean }>;
   openFullScreenSettings(): Promise<void>;
+  /** Android print dialog (print or "Save as PDF") for an HTML page */
+  printHtml(options: { html: string; jobName: string }): Promise<void>;
   addListener(event: 'actionsPending', cb: () => void): Promise<PluginListenerHandle>;
 }
 

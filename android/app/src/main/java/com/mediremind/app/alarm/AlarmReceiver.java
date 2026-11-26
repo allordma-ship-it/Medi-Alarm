@@ -12,6 +12,7 @@ public class AlarmReceiver extends BroadcastReceiver {
     public void onReceive(Context ctx, Intent intent) {
         int id = intent.getIntExtra(AlarmScheduler.EXTRA_ALARM_ID, 0);
         JSONObject alarm = AlarmStore.findAlarm(ctx, id);
+        NextDoseWidget.updateAll(ctx); // the dose shown on the widget is now due: move on
         if (alarm == null) return;
         // Dose already taken/skipped (in the app or from another alert): stay quiet
         if (AlarmStore.allDone(ctx, alarm)) return;
