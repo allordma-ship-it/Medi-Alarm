@@ -35,6 +35,6 @@
         android:ellipsize="end"
         android:gravity="center"
         android:maxLines="2"
-        android:textColor="#FFE3F2FD"
+        android:textColor="#FFE0F4F3"
         android:textSize="13sp" />
 </LinearLayout>

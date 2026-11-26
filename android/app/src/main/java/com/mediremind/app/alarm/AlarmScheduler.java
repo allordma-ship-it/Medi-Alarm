@@ -205,7 +205,7 @@ final class AlarmScheduler {
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
-            .setColor(0xFF1E88E5)
+            .setColor(0xFF00897B)
             .setOngoing(true)
             .setAutoCancel(false)
             .setContentIntent(fullPi)

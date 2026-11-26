@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 
 interface AppIconProps {
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl' | '2xl';
@@ -7,15 +7,14 @@ interface AppIconProps {
 }
 
 /**
- * App brand badge: heart + two capsules + ECG pulse on a navy squircle.
- * Uses the vector icon (crisp at every size); falls back to the PNG.
+ * App brand badge: 3D white heart with a pulse line and a waving hand on a
+ * turquoise squircle (same artwork as the launcher icon).
  */
 export const AppIcon: React.FC<AppIconProps> = ({
   size = 'md',
   className = '',
   withShadow = true,
 }) => {
-  const [useFallback, setUseFallback] = useState(false);
 
   const sizeClasses = {
     xs: 'w-6 h-6',
@@ -32,20 +31,10 @@ export const AppIcon: React.FC<AppIconProps> = ({
         withShadow ? 'drop-shadow-sm' : ''
       } ${className}`}
     >
-      {/* Light mode: bright blue squircle that matches the primary colour */}
       <img
-        src={useFallback ? '/assets/app_icon.png' : '/assets/app_icon_blue.svg'}
+        src="/assets/app_icon.png"
         alt="شعار منبه الأدوية"
-        onError={() => setUseFallback(true)}
-        className="w-full h-full object-contain dark:hidden"
-        draggable={false}
-      />
-      {/* Night mode: navy squircle that blends with the dark surfaces */}
-      <img
-        src={useFallback ? '/assets/app_icon.png' : '/assets/app_icon.svg'}
-        alt="شعار منبه الأدوية"
-        onError={() => setUseFallback(true)}
-        className="w-full h-full object-contain hidden dark:block"
+        className="w-full h-full object-contain"
         draggable={false}
       />
     </div>

@@ -118,7 +118,7 @@ async function ensureChannel(a: AlertSettings): Promise<string> {
     sound: soundFor(a),
     vibration: a.vibrate,
     lights: true,
-    lightColor: '#1E88E5',
+    lightColor: '#00897B',
   });
   try {
     const { channels } = await LocalNotifications.listChannels();

@@ -276,7 +276,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
       </div>
 
       {/* Interactive Drug Interaction Checker Sandbox */}
-      <div className="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-3xl p-6 shadow-xl space-y-5 border border-slate-800/80">
+      <div className="bg-gradient-to-br from-[#00756C] to-[#00403E] text-white rounded-3xl p-6 shadow-xl space-y-5 border border-slate-800/80">
         <div className="flex items-center gap-3">
           <div className="p-3 bg-white/10 rounded-2xl backdrop-blur-md">
             <ArrowRightLeft className="w-6 h-6 text-teal-300" />

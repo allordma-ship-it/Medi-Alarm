@@ -76,10 +76,10 @@ public class AlarmActivity extends Activity {
         root.setLayoutDirection(rtl ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
         root.setPadding(dp(24), dp(48), dp(24), dp(32));
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-            new int[] {0xFF1565C0, 0xFF0F294A});
+            new int[] {0xFF0A9C90, 0xFF00302E});
         root.setBackground(bg);
 
-        TextView badge = text(AlarmStore.label(this, "heading", "Medication reminder"), 15, 0xFFBBDEFB, false);
+        TextView badge = text(AlarmStore.label(this, "heading", "Medication reminder"), 15, 0xFFC4ECE9, false);
         root.addView(badge, wrap());
 
         TextView time = text(alarm.optString("time"), 56, Color.WHITE, true);
@@ -90,7 +90,7 @@ public class AlarmActivity extends Activity {
         title.setPadding(0, dp(8), 0, dp(4));
         root.addView(title, wrap());
 
-        TextView body = text(alarm.optString("body"), 16, 0xFFE3F2FD, false);
+        TextView body = text(alarm.optString("body"), 16, 0xFFE0F4F3, false);
         body.setPadding(0, 0, 0, dp(40));
         root.addView(body, wrap());
 
@@ -128,11 +128,11 @@ public class AlarmActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, dp(52), 1f);
         half.setMargins(dp(4), dp(6), dp(4), dp(6));
-        row.addView(button(AlarmStore.label(this, "skip", "Skip"), 0x00000000, 0xFFBBDEFB, v -> {
+        row.addView(button(AlarmStore.label(this, "skip", "Skip"), 0x00000000, 0xFFC4ECE9, v -> {
             AlarmActions.skip(this, alarm);
             finish();
         }), half);
-        row.addView(button(AlarmStore.label(this, "stop", "Stop"), 0x00000000, 0xFFBBDEFB, v -> {
+        row.addView(button(AlarmStore.label(this, "stop", "Stop"), 0x00000000, 0xFFC4ECE9, v -> {
             AlarmActions.stop(this, alarm);
             finish();
         }), half);

@@ -11,19 +11,40 @@
      red / rose          = Missed · high-risk (Tailwind)        #DC2626
    ========================================================================== */
 @theme {
-  /* Primary — Material Blue (600 = #1E88E5) */
-  --color-teal-50: #E3F2FD;  --color-teal-100: #BBDEFB; --color-teal-200: #90CAF9;
-  --color-teal-300: #64B5F6; --color-teal-400: #42A5F5; --color-teal-500: #2196F3;
-  --color-teal-600: #1E88E5; --color-teal-700: #1976D2; --color-teal-800: #1565C0;
-  --color-teal-900: #0D47A1; --color-teal-950: #0A2E66;
-  --color-blue-50: #E3F2FD;  --color-blue-100: #BBDEFB; --color-blue-200: #90CAF9;
-  --color-blue-300: #64B5F6; --color-blue-400: #42A5F5; --color-blue-500: #2196F3;
-  --color-blue-600: #1E88E5; --color-blue-700: #1976D2; --color-blue-800: #1565C0;
-  --color-blue-900: #0D47A1; --color-blue-950: #0A2E66;
-  --color-sky-50: #E3F2FD;   --color-sky-100: #BBDEFB;  --color-sky-200: #90CAF9;
-  --color-sky-300: #64B5F6;  --color-sky-400: #42A5F5;  --color-sky-500: #2196F3;
-  --color-sky-600: #1E88E5;  --color-sky-700: #1976D2;  --color-sky-800: #1565C0;
-  --color-sky-900: #0D47A1;  --color-sky-950: #0A2E66;
+  /* Primary — turquoise (600 = #00897B, 700 = #007A78) */
+  --color-teal-50: #E0F4F3;
+  --color-teal-100: #C4ECE9;
+  --color-teal-200: #9EDDD8;
+  --color-teal-300: #6CCAC2;
+  --color-teal-400: #3DB8AE;
+  --color-teal-500: #14A396;
+  --color-teal-600: #00897B;
+  --color-teal-700: #007A78;
+  --color-teal-800: #00625F;
+  --color-teal-900: #004D4A;
+  --color-teal-950: #00302E;
+  --color-blue-50: #E0F4F3;
+  --color-blue-100: #C4ECE9;
+  --color-blue-200: #9EDDD8;
+  --color-blue-300: #6CCAC2;
+  --color-blue-400: #3DB8AE;
+  --color-blue-500: #14A396;
+  --color-blue-600: #00897B;
+  --color-blue-700: #007A78;
+  --color-blue-800: #00625F;
+  --color-blue-900: #004D4A;
+  --color-blue-950: #00302E;
+  --color-sky-50: #E0F4F3;
+  --color-sky-100: #C4ECE9;
+  --color-sky-200: #9EDDD8;
+  --color-sky-300: #6CCAC2;
+  --color-sky-400: #3DB8AE;
+  --color-sky-500: #14A396;
+  --color-sky-600: #00897B;
+  --color-sky-700: #007A78;
+  --color-sky-800: #00625F;
+  --color-sky-900: #004D4A;
+  --color-sky-950: #00302E;
 
   /* Taken / OK / main confirm action — medical emerald (600 = #0D9488) */
   --color-emerald-50: #F0FDFA;
@@ -49,11 +70,32 @@
   --color-green-900: #134E4A;
   --color-green-950: #042F2E;
 
-  /* Amber / orange / red / rose: Tailwind defaults
-     (warning #F59E0B · text #B45309 · tint #FEF3C7 · danger #DC2626) */
+  /* Warnings / overdue — soft coral (600 = #D95D39, 50 = #FFF1EC); red / rose stay Tailwind defaults (#DC2626) */
+  --color-amber-50: #FFF1EC;
+  --color-amber-100: #FFE3D9;
+  --color-amber-200: #FFC7B3;
+  --color-amber-300: #F7A486;
+  --color-amber-400: #EE8460;
+  --color-amber-500: #E36D47;
+  --color-amber-600: #D95D39;
+  --color-amber-700: #B84A2B;
+  --color-amber-800: #933B23;
+  --color-amber-900: #74301D;
+  --color-amber-950: #3F190F;
+  --color-orange-50: #FFF1EC;
+  --color-orange-100: #FFE3D9;
+  --color-orange-200: #FFC7B3;
+  --color-orange-300: #F7A486;
+  --color-orange-400: #EE8460;
+  --color-orange-500: #E36D47;
+  --color-orange-600: #D95D39;
+  --color-orange-700: #B84A2B;
+  --color-orange-800: #933B23;
+  --color-orange-900: #74301D;
+  --color-orange-950: #3F190F;
 
   /* Semantic tokens (60-30-10 system) — light values; dark values in html.dark */
-  --color-canvas: #F6F8FB;        /* BackgroundMain */
+  --color-canvas: #F3F8F8;        /* BackgroundMain: cool mint off-white */
   --color-surface: #FFFFFF;       /* SurfaceCard */
   --color-line: #E2E8F0;          /* CardBorder */
   --color-action: #0D9488;        /* ActionGreen — "أخذت الجرعة" */
@@ -63,10 +105,10 @@
   --color-chip-fg: #475569;       /* ChipNeutralContent */
   --color-muted: #64748B;         /* TextSecondary */
   --color-taken: #10B981;         /* status stripe: taken */
-  --color-overdue: #F59E0B;       /* status stripe: overdue */
+  --color-overdue: #E36D47;       /* status stripe: overdue (coral) */
   --color-risk-tint: #FFF5F5;     /* high-risk card */
   --color-risk-line: #FEB2B2;
-  --color-slate-50: #F6F8FB;
+  --color-slate-50: #F3F8F8;
 }
 
 @layer base {
@@ -85,7 +127,7 @@
     --accent-danger: #DC2626;
 
     /* Daylight mode (high contrast) */
-    --surface-canvas: #F6F8FB;
+    --surface-canvas: #F3F8F8;
     --surface-card: #FFFFFF;
     --surface-elevated: #F1F5F9;
     --border-subtle: #E2E8F0;
@@ -112,8 +154,8 @@
     --color-muted: #94A3B8;
     --color-risk-tint: rgba(220, 38, 38, 0.10);
     --color-risk-line: rgba(254, 178, 178, 0.35);
-    --color-teal-600: #3B82F6;   /* PrimaryBlue (dark) */
-    --color-blue-600: #3B82F6;
+    --color-teal-600: #14A396;   /* primary (dark) */
+    --color-blue-600: #14A396;
     --text-primary: #F1F5F9;
     --text-secondary: #94A3B8;
 
@@ -183,14 +225,14 @@
   html.dark .bg-teal-50,
   html.dark .bg-blue-50,
   html.dark .bg-sky-50 {
-    background-color: rgba(30, 136, 229, 0.16) !important;
-    color: #64B5F6 !important;
-    border-color: rgba(30, 136, 229, 0.35) !important;
+    background-color: rgba(0, 137, 123, 0.16) !important;
+    color: #6CCAC2 !important;
+    border-color: rgba(0, 137, 123, 0.35) !important;
   }
   html.dark .bg-teal-100,
   html.dark .bg-blue-100 {
-    background-color: rgba(30, 136, 229, 0.24) !important;
-    color: #90CAF9 !important;
+    background-color: rgba(0, 137, 123, 0.24) !important;
+    color: #9EDDD8 !important;
   }
 
   html.dark .bg-emerald-50,
@@ -210,7 +252,7 @@
   html.dark .text-teal-800,
   html.dark .text-teal-700,
   html.dark .text-teal-600 {
-    color: #64B5F6 !important;
+    color: #6CCAC2 !important;
   }
 
   html.dark .text-emerald-950,
@@ -223,21 +265,21 @@
 
   html.dark .bg-amber-50,
   html.dark .bg-orange-50 {
-    background-color: rgba(245, 158, 11, 0.14) !important;
-    color: #FCD34D !important;
-    border-color: rgba(245, 158, 11, 0.38) !important;
+    background-color: rgba(217, 93, 57, 0.14) !important;
+    color: #F7A486 !important;
+    border-color: rgba(217, 93, 57, 0.38) !important;
   }
 
   html.dark .bg-amber-100,
   html.dark .bg-orange-100 {
-    background-color: rgba(245, 158, 11, 0.22) !important;
-    color: #FDE68A !important;
+    background-color: rgba(217, 93, 57, 0.22) !important;
+    color: #FFC7B3 !important;
   }
 
   html.dark .text-amber-900,
   html.dark .text-amber-800,
   html.dark .text-amber-700 {
-    color: #FCD34D !important;
+    color: #F7A486 !important;
   }
 
   html.dark .bg-red-50,
@@ -339,4 +381,127 @@
 
 html.dark ::-webkit-scrollbar-thumb {
   background: #2D3340;
+}
+
+/* ==========================================================================
+   3D tactile layer (unlayered on purpose: wins over Tailwind utilities)
+   Raised cards, chunky glossy buttons with an under-edge, embossed text.
+   ========================================================================== */
+:root {
+  --depth-card: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -3px 0 rgba(0, 90, 86, 0.05),
+    0 14px 30px -12px rgba(0, 90, 86, 0.32), 0 3px 6px -2px rgba(0, 90, 86, 0.1);
+  --depth-raised: inset 0 1px 0 #fff, 0 3px 0 #cfe5e3, 0 8px 14px -8px rgba(0, 90, 86, 0.35);
+}
+
+/* Cards */
+.bg-surface.rounded-3xl,
+.bg-white.rounded-3xl {
+  box-shadow: var(--depth-card);
+}
+
+/* Primary buttons / pills: glossy turquoise with a darker under-edge */
+button.bg-teal-600,
+a.bg-teal-600,
+span.bg-teal-600 {
+  background-image: linear-gradient(180deg, #33BBAF 0%, #00897b 55%, #007a78 100%);
+  border-color: transparent;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 0 rgba(0, 0, 0, 0.14), 0 4px 0 #00615c,
+    0 9px 16px -5px rgba(0, 98, 92, 0.55);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+span.bg-teal-600 {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 2px 0 #00615c, 0 5px 10px -4px rgba(0, 98, 92, 0.5);
+}
+
+/* "Taken" action: glossy emerald */
+button.bg-action {
+  background-image: linear-gradient(180deg, #2fbfae 0%, #0d9488 55%, #0b7f75 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -3px 0 rgba(0, 0, 0, 0.14), 0 4px 0 #08665e,
+    0 9px 16px -5px rgba(8, 102, 94, 0.55);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+
+button.bg-teal-600,
+button.bg-action {
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
+}
+button.bg-teal-600:active,
+button.bg-action:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 1px 0 #00615c, 0 3px 8px -3px rgba(0, 98, 92, 0.5);
+}
+
+/* Secondary / inactive buttons: raised matte */
+button.bg-surface,
+button.bg-chip,
+button.bg-white {
+  box-shadow: var(--depth-raised);
+}
+button.bg-surface:active,
+button.bg-chip:active,
+button.bg-white:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 0 #cfe5e3;
+}
+
+/* Chips: soft embossed */
+.bg-chip {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 1px 2px rgba(0, 90, 86, 0.1);
+}
+
+/* Coral alert pills ("متبقي 71 دقيقة", overdue) */
+span.bg-amber-100 {
+  background-image: linear-gradient(180deg, #fff6f2, #ffdccf);
+  box-shadow: inset 0 1px 0 #fff, 0 3px 0 #f2b29c, 0 7px 12px -6px rgba(217, 93, 57, 0.45);
+  color: #b84a2b;
+}
+
+/* Active bottom tab: physical turquoise pill */
+.nav-3d-active {
+  background-image: linear-gradient(180deg, #4cc9bd 0%, #00897b 60%, #007a78 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -3px 0 rgba(0, 0, 0, 0.15), 0 4px 0 #00615c,
+    0 10px 18px -6px rgba(0, 98, 92, 0.6);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+
+/* Today header: deep turquoise curved block with inset white panels */
+.header-3d {
+  border-bottom-left-radius: 2rem;
+  border-bottom-right-radius: 2rem;
+  box-shadow: inset 0 -6px 0 rgba(0, 0, 0, 0.12), 0 14px 26px -12px rgba(0, 77, 74, 0.6);
+}
+.header-3d .bg-white {
+  box-shadow: inset 0 1px 0 #fff, inset 0 -2px 0 rgba(0, 90, 86, 0.08), 0 6px 0 rgba(0, 60, 58, 0.25),
+    0 12px 18px -8px rgba(0, 40, 38, 0.45);
+}
+.header-3d button {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 rgba(0, 50, 48, 0.35);
+}
+
+/* Night mode: same depth, darker light */
+html.dark .bg-surface.rounded-3xl,
+html.dark .bg-white.rounded-3xl {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 14px 30px -12px rgba(0, 0, 0, 0.7);
+}
+html.dark button.bg-surface,
+html.dark button.bg-chip,
+html.dark button.bg-white,
+html.dark .bg-chip {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 3px 0 rgba(0, 0, 0, 0.45);
+}
+html.dark span.bg-amber-100 {
+  background-image: none;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+  color: #f7a486;
+}
+html.dark .header-3d .bg-white {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 6px 0 rgba(0, 0, 0, 0.35);
+}
+
+/* Countdown digits: turquoise 3D pill */
+.timer-3d {
+  background-image: linear-gradient(180deg, #14a396 0%, #007a78 100%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), inset 0 -2px 0 rgba(0, 0, 0, 0.18), 0 3px 0 #00524f,
+    0 6px 12px -4px rgba(0, 82, 79, 0.5);
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
 }

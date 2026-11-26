@@ -25,6 +25,7 @@ import type { Medication, DoseLog, UserProfile } from '../types/medication';
 import { soundService } from '../services/sound';
 import { SmartLowStockModal } from './SmartLowStockModal';
 import { AppIcon } from './AppIcon';
+import { AlarmClock3D, Calendar3D, Capsule3D, Clock3D, Hourglass3D } from './Icon3D';
 import { toLocalDateStr, daysAgoStr, isScheduledOn } from '../utils/date';
 import { uiLocale, isEnglish } from '../i18n';
 
@@ -48,6 +49,7 @@ interface TodayScheduleProps {
 
 // Distinct SVG icons for tablet vs capsule
 const RenderMedFormIcon = ({ form }: { form: string }) => {
+  if (form === 'tablet' || form === 'capsule') return <Capsule3D className="w-7 h-7 shrink-0" />;
   switch (form) {
     case 'tablet':
       return (
@@ -466,9 +468,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
           {/* Row 1: Time on right ↔ Status on left */}
           <div className="flex items-center justify-between gap-3 pb-3 border-b border-slate-100 dark:border-slate-800">
             <div className="flex items-center gap-2">
-              <div className="p-1.5 bg-chip rounded-lg text-chip-fg">
-                <Clock className="w-4 h-4" />
-              </div>
+              <Clock3D className="w-8 h-8 shrink-0" />
               <span className="font-mono text-base font-black text-slate-900 dark:text-white tracking-tight">
                 {formatDisplayTime(slot.time)}
               </span>
@@ -539,23 +539,23 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
             <div className="rounded-2xl p-3.5 bg-chip border border-line space-y-2.5 animate-in fade-in duration-300">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className="relative flex items-center justify-center w-8 h-8 rounded-xl bg-[#64B5F6]/20 dark:bg-[#64B5F6]/25 text-[#1E88E5] dark:text-[#64B5F6] shrink-0 border border-[#64B5F6]/50">
-                    <Timer className="w-4 h-4 text-[#1E88E5] dark:text-[#64B5F6] animate-pulse" />
+                  <div className="relative flex items-center justify-center w-9 h-9 shrink-0">
+                    <AlarmClock3D className="w-7 h-7" />
                     <span className="absolute -top-0.5 -right-0.5 flex h-2 w-2">
-                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#64B5F6] opacity-75"></span>
-                      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#64B5F6]"></span>
+                      <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#3DB8AE] opacity-75"></span>
+                      <span className="relative inline-flex rounded-full h-2 w-2 bg-[#3DB8AE]"></span>
                     </span>
                   </div>
                   <div className="min-w-0">
                     <span className="text-[11px] font-black text-slate-800 dark:text-slate-100 flex items-center gap-1.5">
                       <span>اقترب موعد الجرعة</span>
-                      <span className="text-[9px] bg-[#64B5F6]/25 text-[#1565C0] dark:text-[#64B5F6] px-1.5 py-0.2 rounded-md font-bold">
+                      <span className="text-[9px] bg-[#3DB8AE]/25 text-[#007A78] dark:text-[#3DB8AE] px-1.5 py-0.2 rounded-md font-bold">
                         مؤقت تنازلي
                       </span>
                     </span>
                     <div className="text-xs font-black text-slate-800 dark:text-slate-100 flex items-center gap-1 mt-0.5 truncate">
                       <span className="text-slate-500 dark:text-slate-400 font-semibold text-[11px]">متبقي:</span>
-                      <span className="text-[#1E88E5] dark:text-[#64B5F6] font-black">
+                      <span className="text-[#00897B] dark:text-[#3DB8AE] font-black">
                         {slot.remainingText}
                       </span>
                     </div>
@@ -564,7 +564,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
 
                 {/* Live Digital Countdown Clock: mm:ss */}
                 <div className="flex flex-col items-end shrink-0">
-                  <div className="px-3 py-1 rounded-xl bg-slate-950 text-[#64B5F6] font-mono font-black text-xs sm:text-sm tracking-widest shadow-inner flex items-center gap-1.5 border border-[#64B5F6]/50">
+                  <div className="timer-3d px-3 py-1 rounded-xl text-white font-mono font-black text-xs sm:text-sm tracking-widest flex items-center gap-1.5">
                     <span className="text-xs">⏱️</span>
                     <span>{slot.timerString}</span>
                   </div>
@@ -578,10 +578,10 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
               <div className="space-y-1">
                 <div className="flex items-center justify-between text-[10px] font-bold text-slate-500 dark:text-slate-400">
                   <span className="flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#64B5F6] animate-pulse" />
+                    <span className="w-1.5 h-1.5 rounded-full bg-[#3DB8AE] animate-pulse" />
                     <span>الوقت المتبقي حتى الموعد</span>
                   </span>
-                  <span className="font-mono text-[#1E88E5] dark:text-[#64B5F6] font-bold">
+                  <span className="font-mono text-[#00897B] dark:text-[#3DB8AE] font-bold">
                     {slot.diffMinutes} دقيقة
                   </span>
                 </div>
@@ -672,10 +672,10 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
     <div className="pb-safe-content">
       {/* 
         Full-Width Top Header:
-        - In Light Mode: Green gradient header matching exact primary blue (#1E88E5)
+        - In Light Mode: Green gradient header matching exact primary blue (#00897B)
         - In Dark Mode: Seamlessly dark like rest of dark mode (بوضع الليلي بيروح اللون الاخضر بالرئيسية بيصير متل باقي الوضع الليلي)
       */}
-      <div className="w-full bg-gradient-to-br from-[#1E88E5] to-[#1565C0] dark:from-[#0F294A] dark:to-[#163A63] text-white shadow-md border-b-2 border-teal-950/30 dark:border-slate-800 pt-[max(0.75rem,env(safe-area-inset-top,0px))] transition-colors">
+      <div className="w-full header-3d bg-gradient-to-b from-[#0A9C90] to-[#007A78] dark:from-[#0B3F3D] dark:to-[#0A2E2D] text-white shadow-md border-b-2 border-teal-950/30 dark:border-slate-800 pt-[max(0.75rem,env(safe-area-inset-top,0px))] transition-colors">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-2 pb-3 sm:pt-2.5 sm:pb-3.5">
           {/* Row 1: Profile info, App Icon & Quick tools */}
           <div className="flex items-center justify-between gap-3 pb-2.5 border-b border-white/20 dark:border-slate-800">
@@ -725,9 +725,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
             {/* Tile 1: Date & Day */}
             <div className="bg-white dark:bg-white/10 rounded-xl px-2.5 sm:px-3.5 py-1.5 shadow-sm border border-white/70 dark:border-white/10 flex items-center justify-between min-h-[38px] sm:min-h-[42px] transition-colors">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="p-1 bg-emerald-50 dark:bg-slate-700 rounded-lg text-emerald-600 dark:text-emerald-400 shrink-0">
-                  <CalendarIcon className="w-3.5 h-3.5 sm:w-4 sm:h-4 stroke-[2.2]" />
-                </div>
+                <Calendar3D className="w-7 h-7 shrink-0" />
                 <span className="font-black text-slate-900 dark:text-white text-xs sm:text-sm truncate">
                   {dayNameStr}
                 </span>
@@ -940,9 +938,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
             <div className="relative overflow-hidden bg-surface rounded-3xl p-4 sm:p-5 ps-5 sm:ps-6 border border-line border-s-4 border-s-teal-600 shadow-[0_2px_6px_rgba(15,23,42,0.06)] space-y-3 animate-in fade-in duration-300">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-teal-50 flex items-center justify-center text-teal-600 dark:text-teal-300 shrink-0">
-                    <Timer className="w-5 h-5 text-teal-600 dark:text-teal-300" />
-                  </div>
+                  <Hourglass3D className="w-11 h-11 shrink-0" />
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
@@ -977,7 +973,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
                     </div>
 
                     <div className="text-left shrink-0">
-                      <div className="px-2.5 py-1 rounded-xl bg-slate-900 text-amber-400 dark:bg-black dark:text-amber-300 font-mono font-black text-xs shadow-inner flex items-center gap-1 border border-amber-500/30">
+                      <div className="timer-3d px-2.5 py-1 rounded-xl text-white font-mono font-black text-xs flex items-center gap-1">
                         <span>⏱️</span>
                         <span>{slot.timerString}</span>
                       </div>

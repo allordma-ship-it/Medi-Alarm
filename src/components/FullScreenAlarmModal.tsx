@@ -65,12 +65,12 @@ export const FullScreenAlarmModal: React.FC<FullScreenAlarmModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-gradient-to-b from-slate-950 via-[#101D38] to-[#0F1419] text-white flex flex-col justify-between pt-[max(1.25rem,env(safe-area-inset-top,0px))] pb-[max(2.25rem,env(safe-area-inset-bottom,0px))] px-5 sm:px-10 overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 bg-gradient-to-b from-[#0A9C90] via-[#00625F] to-[#00302E] text-white flex flex-col justify-between pt-[max(1.25rem,env(safe-area-inset-top,0px))] pb-[max(2.25rem,env(safe-area-inset-bottom,0px))] px-5 sm:px-10 overflow-y-auto animate-in fade-in zoom-in-95 duration-200">
       
       {/* Top Header Bar: Status Badge and Sound Control */}
       <div className="flex items-center justify-between w-full max-w-lg mx-auto shrink-0 pt-2">
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#64B5F6]/20 text-[#64B5F6] border border-[#64B5F6]/40 text-xs sm:text-sm font-bold shadow-lg shadow-[#1E88E5]/40">
-          <Bell className="w-4 h-4 animate-bounce text-[#64B5F6]" />
+        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#3DB8AE]/20 text-[#3DB8AE] border border-[#3DB8AE]/40 text-xs sm:text-sm font-bold shadow-lg shadow-[#00897B]/40">
+          <Bell className="w-4 h-4 animate-bounce text-[#3DB8AE]" />
           <span>تنبيه جرعة الدواء الآن</span>
         </div>
 
@@ -91,7 +91,7 @@ export const FullScreenAlarmModal: React.FC<FullScreenAlarmModalProps> = ({
             </>
           ) : (
             <>
-              <Volume2 className="w-4 h-4 text-[#64B5F6]" />
+              <Volume2 className="w-4 h-4 text-[#3DB8AE]" />
               <span>كتم الصوت</span>
             </>
           )}
@@ -103,19 +103,19 @@ export const FullScreenAlarmModal: React.FC<FullScreenAlarmModalProps> = ({
         {/* Pulsing App Icon Halo */}
         <div className="relative my-2">
           {/* Animated pulsing outer waves */}
-          <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl bg-[#64B5F6]/20 animate-ping absolute inset-0 -z-10" />
-          <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-3xl bg-[#64B5F6]/10 animate-pulse absolute -inset-2 -z-10 blur-sm" />
+          <div className="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl bg-[#3DB8AE]/20 animate-ping absolute inset-0 -z-10" />
+          <div className="w-32 h-32 sm:w-40 sm:h-40 rounded-3xl bg-[#3DB8AE]/10 animate-pulse absolute -inset-2 -z-10 blur-sm" />
           
           {/* App Official Icon as the main alert centerpiece */}
-          <div className="ring-4 ring-[#64B5F6]/50 rounded-3xl shadow-2xl shadow-[#1E88E5]/60 p-1.5 bg-[#1E88E5]/30 backdrop-blur-md">
+          <div className="ring-4 ring-[#3DB8AE]/50 rounded-3xl shadow-2xl shadow-[#00897B]/60 p-1.5 bg-[#00897B]/30 backdrop-blur-md">
             <AppIcon size="xl" className="sm:w-28 sm:h-28" />
           </div>
         </div>
 
         {/* Medication Name & Time */}
         <div className="space-y-1.5 w-full">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#1E88E5]/80 border border-[#64B5F6]/40 text-[#64B5F6] font-mono text-sm sm:text-base font-bold shadow-sm">
-            <Clock className="w-4 h-4 text-[#64B5F6]" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-[#00897B]/80 border border-[#3DB8AE]/40 text-[#3DB8AE] font-mono text-sm sm:text-base font-bold shadow-sm">
+            <Clock className="w-4 h-4 text-[#3DB8AE]" />
             <span>موعد الجرعة: {scheduledTime}</span>
           </div>
 
@@ -145,7 +145,7 @@ export const FullScreenAlarmModal: React.FC<FullScreenAlarmModalProps> = ({
         <button
           type="button"
           onClick={() => onTake(medication.id, scheduledTime)}
-          className="w-full py-4 sm:py-4.5 px-6 bg-[#64B5F6] hover:bg-[#42A5F5] active:scale-[0.98] text-[#0A2E66] font-black text-lg rounded-2xl shadow-2xl shadow-[#64B5F6]/40 transition-all cursor-pointer flex items-center justify-center gap-2.5"
+          className="w-full py-4 sm:py-4.5 px-6 bg-[#3DB8AE] hover:bg-[#14A396] active:scale-[0.98] text-[#0A2E66] font-black text-lg rounded-2xl shadow-2xl shadow-[#3DB8AE]/40 transition-all cursor-pointer flex items-center justify-center gap-2.5"
         >
           <Check className="w-6 h-6 stroke-[3.5] text-[#0A2E66]" />
           <span>أخذت الدواء</span>
