@@ -7,8 +7,8 @@ interface AppIconProps {
 }
 
 /**
- * App brand badge: 3D white heart with a pulse line and a waving hand on a
- * turquoise squircle (same artwork as the launcher icon).
+ * App brand badge: 3D white heart with a pulse line and a waving hand,
+ * full-bleed on turquoise (same artwork as the launcher icon).
  */
 export const AppIcon: React.FC<AppIconProps> = ({
   size = 'md',
@@ -34,7 +34,7 @@ export const AppIcon: React.FC<AppIconProps> = ({
       <img
         src="/assets/app_icon.png"
         alt="شعار منبه الأدوية"
-        className="w-full h-full object-contain"
+        className="w-full h-full object-cover rounded-[24%]"
         draggable={false}
       />
     </div>

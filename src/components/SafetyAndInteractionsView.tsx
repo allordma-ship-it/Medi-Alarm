@@ -21,6 +21,7 @@ import {
   KNOWN_DRUGS 
 } from '../services/drugInteractions';
 import { analyzeMedicationSafetyWithAI, type AISafetyReport } from '../services/geminiSafety';
+import { Capsule3D, Shield3D, Warning3D } from './Icon3D';
 
 interface SafetyAndInteractionsViewProps {
   medications: Medication[];
@@ -71,7 +72,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
       {/* Mandatory Medical Disclaimer Banner */}
       <div className="p-4 sm:p-5 rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 border-s-4 border-s-amber-500 text-slate-700 dark:text-slate-300 flex items-start gap-4 shadow-xs transition-colors">
         <div className="p-2 rounded-xl text-amber-600 dark:text-amber-400 shrink-0 mt-0.5">
-          <ShieldAlert className="w-5 h-5" />
+          <Shield3D className="w-7 h-7" />
         </div>
         <div className="text-xs sm:text-sm leading-relaxed">
           <h4 className="font-bold text-slate-900 dark:text-slate-100 text-sm mb-1">
@@ -107,7 +108,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
             </div>
           ) : (
             <div className="flex items-center gap-2 px-4 py-2 bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-800 rounded-2xl text-xs font-bold">
-              <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400" />
+              <Warning3D className="w-6 h-6" />
               <span>تم رصد {totalWarningsCount} تنبيه أمان</span>
             </div>
           )}
@@ -132,7 +133,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
       {totalWarningsCount > 0 && (
         <div className="space-y-4">
           <h4 className="font-bold text-slate-800 dark:text-slate-200 text-sm flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-red-500 dark:text-red-400" />
+            <Warning3D className="w-6 h-6" />
             <span>التنبيهات النشطة الخاصة بأدويتك:</span>
           </h4>
 
@@ -145,7 +146,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5 text-amber-900 dark:text-amber-300 font-bold text-base">
                   <div className="p-2 bg-amber-500/20 dark:bg-amber-900/50 rounded-xl text-amber-800 dark:text-amber-300">
-                    <AlertTriangle className="w-5 h-5" />
+                    <Warning3D className="w-7 h-7" />
                   </div>
                   <span>تحذير جرعة يومية مفرطة أو مرتفعة: {od.medicationName}</span>
                 </div>
@@ -183,7 +184,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
                         : 'bg-amber-200 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300'
                     }`}
                   >
-                    <AlertTriangle className="w-5 h-5" />
+                    <Warning3D className="w-7 h-7" />
                   </div>
                   <span>{inter.title}</span>
                 </div>
@@ -220,7 +221,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
       {/* Dosage Monitor Limits Progress */}
       <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 transition-colors">
         <h3 className="font-bold text-slate-900 dark:text-white text-base flex items-center gap-2">
-          <Pill className="w-5 h-5 text-teal-600 dark:text-teal-400" />
+          <Capsule3D className="w-7 h-7" />
           <span>مقياس ومعدل الجرعات اليومية مقارنة بالحدود الآمنة القياسية</span>
         </h3>
         <p className="text-xs text-slate-500 dark:text-slate-400">

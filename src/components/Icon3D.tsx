@@ -183,3 +183,155 @@ export const AlarmClock3D: React.FC<IconProps> = props => {
     </Svg>
   );
 };
+
+export const Gear3D: React.FC<IconProps> = props => {
+  const id = useIds('sh', 'body', 'hub');
+  const teeth = Array.from({ length: 8 }, (_, i) => i * 45);
+  return (
+    <Svg {...props} shadowId={id.sh}>
+      <defs>
+        <linearGradient id={id.body} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#5ED6CB" />
+          <stop offset="1" stopColor="#00695F" />
+        </linearGradient>
+        <radialGradient id={id.hub} cx="0.4" cy="0.35" r="0.8">
+          <stop offset="0" stopColor="#FFFFFF" />
+          <stop offset="1" stopColor="#CFE9E6" />
+        </radialGradient>
+      </defs>
+      {teeth.map(a => (
+        <rect key={a} x="27" y="6" width="10" height="12" rx="3" fill={`url(#${id.body})`} transform={`rotate(${a} 32 32)`} />
+      ))}
+      <circle cx="32" cy="32" r="19" fill={`url(#${id.body})`} />
+      <circle cx="32" cy="32" r="8.5" fill={`url(#${id.hub})`} />
+      <path d="M18 24a16 16 0 0 1 10-9" stroke="#fff" strokeOpacity=".6" strokeWidth="2.6" fill="none" strokeLinecap="round" />
+    </Svg>
+  );
+};
+
+export const Speaker3D: React.FC<IconProps & { muted?: boolean }> = ({ muted, ...props }) => {
+  const id = useIds('sh', 'body', 'cone');
+  return (
+    <Svg {...props} shadowId={id.sh}>
+      <defs>
+        <linearGradient id={id.body} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#5ED6CB" />
+          <stop offset="1" stopColor="#00695F" />
+        </linearGradient>
+        <linearGradient id={id.cone} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#FFFFFF" />
+          <stop offset="1" stopColor="#CFE9E6" />
+        </linearGradient>
+      </defs>
+      <path d="M8 25a4 4 0 0 1 4-4h8l13-10v42L20 43h-8a4 4 0 0 1-4-4z" fill={`url(#${id.body})`} />
+      <path d="M12 25h7v14h-7z" fill={`url(#${id.cone})`} opacity=".9" />
+      {muted ? (
+        <path d="M41 24l14 16M55 24L41 40" stroke="#E8704A" strokeWidth="5" strokeLinecap="round" />
+      ) : (
+        <>
+          <path d="M40 23a13 13 0 0 1 0 18" stroke={`url(#${id.body})`} strokeWidth="5" fill="none" strokeLinecap="round" />
+          <path d="M46 16a22 22 0 0 1 0 32" stroke={`url(#${id.body})`} strokeWidth="5" fill="none" strokeLinecap="round" />
+        </>
+      )}
+      <path d="M22 18l7-5" stroke="#fff" strokeOpacity=".6" strokeWidth="2.4" strokeLinecap="round" />
+    </Svg>
+  );
+};
+
+export const Chart3D: React.FC<IconProps> = props => {
+  const id = useIds('sh', 'a', 'b', 'base');
+  return (
+    <Svg {...props} shadowId={id.sh}>
+      <defs>
+        <linearGradient id={id.a} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#5ED6CB" />
+          <stop offset="1" stopColor="#00796F" />
+        </linearGradient>
+        <linearGradient id={id.b} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#F7A486" />
+          <stop offset="1" stopColor="#D95D39" />
+        </linearGradient>
+        <linearGradient id={id.base} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#FFFFFF" />
+          <stop offset="1" stopColor="#CFE9E6" />
+        </linearGradient>
+      </defs>
+      <rect x="6" y="48" width="52" height="8" rx="4" fill={`url(#${id.base})`} />
+      <rect x="11" y="32" width="10" height="17" rx="3" fill={`url(#${id.a})`} />
+      <rect x="27" y="22" width="10" height="27" rx="3" fill={`url(#${id.a})`} />
+      <rect x="43" y="12" width="10" height="37" rx="3" fill={`url(#${id.b})`} />
+      <path d="M13 34v6M29 24v10M45 14v12" stroke="#fff" strokeOpacity=".55" strokeWidth="2.2" strokeLinecap="round" />
+    </Svg>
+  );
+};
+
+export const Funnel3D: React.FC<IconProps> = props => {
+  const id = useIds('sh', 'body');
+  return (
+    <Svg {...props} shadowId={id.sh}>
+      <defs>
+        <linearGradient id={id.body} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#5ED6CB" />
+          <stop offset="1" stopColor="#00695F" />
+        </linearGradient>
+      </defs>
+      <path d="M8 12a4 4 0 0 1 4-4h40a4 4 0 0 1 3 6.6L38 34v16a3 3 0 0 1-1.6 2.6l-8 4A3 3 0 0 1 24 54V34L5 14.6A4 4 0 0 1 8 12z" fill={`url(#${id.body})`} />
+      <path d="M13 13h36" stroke="#fff" strokeOpacity=".6" strokeWidth="2.6" strokeLinecap="round" />
+    </Svg>
+  );
+};
+
+export const Bell3D: React.FC<IconProps> = props => {
+  const id = useIds('sh', 'body', 'clap');
+  return (
+    <Svg {...props} shadowId={id.sh}>
+      <defs>
+        <linearGradient id={id.body} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#F6C36A" />
+          <stop offset="1" stopColor="#C98A2E" />
+        </linearGradient>
+        <linearGradient id={id.clap} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#5ED6CB" />
+          <stop offset="1" stopColor="#00796F" />
+        </linearGradient>
+      </defs>
+      <circle cx="32" cy="53" r="6" fill={`url(#${id.clap})`} />
+      <path d="M32 7a4 4 0 0 1 4 4v1.5c8 2 13 9 13 17.5v10l5 6v3H10v-3l5-6V30c0-8.5 5-15.5 13-17.5V11a4 4 0 0 1 4-4z" fill={`url(#${id.body})`} />
+      <path d="M20 30c0-6 3-11 8-13" stroke="#fff" strokeOpacity=".65" strokeWidth="2.8" fill="none" strokeLinecap="round" />
+    </Svg>
+  );
+};
+
+export const Cloud3D: React.FC<IconProps> = props => {
+  const id = useIds('sh', 'body');
+  return (
+    <Svg {...props} shadowId={id.sh}>
+      <defs>
+        <linearGradient id={id.body} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#FFFFFF" />
+          <stop offset="1" stopColor="#B9E2DE" />
+        </linearGradient>
+      </defs>
+      <path d="M18 50a12 12 0 0 1-1.5-23.9A16 16 0 0 1 47 22a13 13 0 0 1-1 28z" fill={`url(#${id.body})`} stroke="#5BAAA3" strokeWidth="1.5" />
+      <path d="M22 30a10 10 0 0 1 9-8" stroke="#fff" strokeWidth="3" fill="none" strokeLinecap="round" />
+    </Svg>
+  );
+};
+
+export const Warning3D: React.FC<IconProps> = props => {
+  const id = useIds('sh', 'body');
+  return (
+    <Svg {...props} shadowId={id.sh}>
+      <defs>
+        <linearGradient id={id.body} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#F7A486" />
+          <stop offset="1" stopColor="#D95D39" />
+        </linearGradient>
+      </defs>
+      <path d="M28.5 9.5a4 4 0 0 1 7 0l22 39a4 4 0 0 1-3.5 6H10a4 4 0 0 1-3.5-6z" fill={`url(#${id.body})`} />
+      <path d="M32 24v14" stroke="#fff" strokeWidth="5.5" strokeLinecap="round" />
+      <circle cx="32" cy="46" r="3.4" fill="#fff" />
+      <path d="M25 17l4-7" stroke="#fff" strokeOpacity=".6" strokeWidth="2.4" strokeLinecap="round" />
+    </Svg>
+  );
+};

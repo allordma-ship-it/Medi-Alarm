@@ -19,6 +19,7 @@ import type { Medication, DoseLog, DoseStatus } from '../types/medication';
 import { toLocalDateStr, daysAgoStr } from '../utils/date';
 import { tr, uiLocale, isEnglish } from '../i18n';
 import { printDoctorReport } from '../services/doctorReport';
+import { Calendar3D, Capsule3D, Chart3D, Clock3D, Funnel3D } from './Icon3D';
 
 interface HistoryTrackerProps {
   medications: Medication[];
@@ -139,7 +140,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
       <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors">
         <div>
           <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
-            <Clock className="w-6 h-6 text-teal-600 dark:text-teal-400" />
+            <Clock3D className="w-9 h-9" />
             <span>سجل الجرعات المتناولة</span>
           </h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
@@ -158,7 +159,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <CalendarIcon className="w-4 h-4" />
+            <Calendar3D className="w-6 h-6" />
             <span>حسب التاريخ</span>
           </button>
 
@@ -171,7 +172,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Pill className="w-4 h-4" />
+            <Capsule3D className="w-6 h-6" />
             <span>حسب الدواء</span>
           </button>
 
@@ -184,7 +185,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <TrendingUp className="w-4 h-4" />
+            <Chart3D className="w-6 h-6" />
             <span>الإحصائيات والتقرير</span>
           </button>
         </div>
@@ -199,7 +200,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
               {/* Date selection & Today icon */}
               <div className="flex items-center gap-2 flex-wrap">
                 <div className="flex items-center gap-2 px-3 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-2xl">
-                  <CalendarIcon className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <Calendar3D className="w-6 h-6 shrink-0" />
                   <span className="text-xs font-bold text-slate-700 dark:text-slate-300">التاريخ:</span>
                   <input
                     type="date"
@@ -220,7 +221,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
                   }`}
                   title="الرجوع إلى تاريخ اليوم"
                 >
-                  <CalendarCheck2 className="w-4 h-4 text-emerald-500 dark:text-emerald-400" />
+                  <Calendar3D className="w-6 h-6" />
                   <span>اليوم</span>
                 </button>
 
@@ -234,7 +235,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
 
               {/* Status Filter */}
               <div className="flex items-center gap-1.5">
-                <Filter className="w-3.5 h-3.5 text-slate-400" />
+                <Funnel3D className="w-5 h-5" />
                 {(['all', 'taken', 'skipped'] as const).map(f => (
                   <button
                     key={f}
@@ -256,7 +257,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
           {logsByDate.length === 0 ? (
             <div className="bg-white dark:bg-slate-900 rounded-3xl p-10 text-center border border-slate-200/80 dark:border-slate-800 shadow-xs transition-colors">
               <div className="w-14 h-14 bg-slate-100 dark:bg-slate-800 text-slate-400 rounded-full flex items-center justify-center mx-auto mb-3">
-                <CalendarIcon className="w-7 h-7" />
+                <Calendar3D className="w-10 h-10" />
               </div>
               <h4 className="font-bold text-slate-700 dark:text-slate-200 text-base mb-1">
                 لا توجد سجلات جرعات لهذا اليوم
@@ -282,7 +283,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
                           isTaken ? 'bg-emerald-100 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400' : 'bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400'
                         }`}
                       >
-                        <Pill className="w-4 h-4" />
+                        <Capsule3D className="w-6 h-6" />
                       </div>
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="font-bold text-slate-900 dark:text-white text-sm truncate">
@@ -390,7 +391,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
                             : 'bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400'
                         }`}
                       >
-                        <Pill className="w-4 h-4" />
+                        <Capsule3D className="w-6 h-6" />
                       </div>
                       <div className="flex items-center gap-2 min-w-0">
                         <span className="font-bold text-slate-900 dark:text-white text-sm truncate">
@@ -440,7 +441,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs text-center transition-colors">
               <div className="w-10 h-10 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-100 dark:border-emerald-800/60 rounded-2xl flex items-center justify-center mx-auto mb-2">
-                <TrendingUp className="w-5 h-5" />
+                <Chart3D className="w-7 h-7" />
               </div>
               <p className="text-xs text-slate-500 dark:text-slate-400 mb-1">نسبة الالتزام العامة</p>
               <p className="text-2xl font-black text-slate-900 dark:text-white font-sans">{stats.rate}%</p>

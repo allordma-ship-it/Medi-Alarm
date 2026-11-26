@@ -15,6 +15,7 @@ import {
 import type { Medication, MedicationForm, FoodInstruction, FrequencyType } from '../types/medication';
 import { testPairInteraction } from '../services/drugInteractions';
 import { toLocalDateStr } from '../utils/date';
+import { Capsule3D, Clock3D, Warning3D } from './Icon3D';
 
 interface AddEditMedicationPageProps {
   onBack: () => void;
@@ -255,7 +256,7 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
         {liveWarnings.length > 0 && (
           <div className="p-4 sm:p-5 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 space-y-2">
             <div className="flex items-center gap-2 font-bold text-amber-900 text-sm">
-              <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0" />
+              <Warning3D className="w-7 h-7 shrink-0" />
               <span>تنبيه تداخل دوائي مباشر تم رصده:</span>
             </div>
             {liveWarnings.map((w, idx) => (
@@ -269,7 +270,7 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
         {/* Section 1: Names */}
         <div className="space-y-4">
           <h3 className="text-sm font-bold text-teal-800 flex items-center gap-2 pb-2 border-b border-slate-100">
-            <Pill className="w-4 h-4" />
+            <Capsule3D className="w-6 h-6" />
             <span>بيانات اسم الدواء والمادة الفعالة</span>
           </h3>
 
@@ -389,7 +390,7 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
         {/* Section 3: Food Instructions */}
         <div className="space-y-4">
           <h3 className="text-sm font-bold text-teal-800 flex items-center gap-2 pb-2 border-b border-slate-100">
-            <Clock className="w-4 h-4" />
+            <Clock3D className="w-6 h-6" />
             <span>تعليمات الأكل ومواعيد الجرعات</span>
           </h3>
 
@@ -504,7 +505,7 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
 
             {scheduleError && (
               <p className="text-xs font-bold text-red-600 flex items-center gap-1.5">
-                <AlertTriangle className="w-4 h-4" />
+                <Warning3D className="w-6 h-6" />
                 <span>{scheduleError}</span>
               </p>
             )}
@@ -514,7 +515,7 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
           <div className="p-5 bg-slate-50 rounded-3xl border border-slate-200/80 space-y-4">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-                <Clock className="w-4 h-4 text-teal-600" />
+                <Clock3D className="w-6 h-6" />
                 <span>مواعيد الجرعات خلال اليوم ({times.length} مرات في اليوم):</span>
               </label>
               <span className="text-xs text-slate-500">نظام 24 ساعة</span>

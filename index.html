@@ -26,6 +26,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   </head>
   <body class="bg-slate-50 text-slate-800 antialiased selection:bg-[#64B5F6] selection:text-slate-950 font-['Cairo',sans-serif]">
+    <!-- Shared gradient for the 3D look of outline icons (used from CSS) -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <linearGradient id="icon3d-teal" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#3DB8AE" />
+          <stop offset="1" stop-color="#00625F" />
+        </linearGradient>
+      </defs>
+    </svg>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

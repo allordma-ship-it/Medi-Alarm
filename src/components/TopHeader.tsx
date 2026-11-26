@@ -3,6 +3,7 @@ import React from 'react';
 import { Cloud, Volume2, VolumeX, Settings } from 'lucide-react';
 import type { UserProfile } from '../types/medication';
 import { AppIcon } from './AppIcon';
+import { Cloud3D, Gear3D, Speaker3D } from './Icon3D';
 
 interface TopHeaderProps {
   userProfile: UserProfile;
@@ -50,7 +51,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             }`}
             title="مزامنة Google Drive"
           >
-            <Cloud className="w-3.5 h-3.5 text-chip-fg" />
+            <Cloud3D className="w-5 h-5" />
             <span className="hidden sm:inline">
               {isDriveConnected ? 'Drive متصل' : 'نسخ احتياطي'}
             </span>
@@ -65,9 +66,9 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
             title={soundEnabled ? 'كتم التنبيهات الصوتية' : 'تفعيل التنبيهات الصوتية'}
           >
             {soundEnabled ? (
-              <Volume2 className="w-4 h-4 text-chip-fg" />
+              <Speaker3D className="w-6 h-6" />
             ) : (
-              <VolumeX className="w-4 h-4 text-slate-400" />
+              <Speaker3D muted className="w-6 h-6" />
             )}
           </button>
 
@@ -79,7 +80,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
               className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all cursor-pointer hover:rotate-45"
               title="إعدادات الحساب"
             >
-              <Settings className="w-4 h-4 text-chip-fg" />
+              <Gear3D className="w-6 h-6" />
             </button>
           )}
         </div>

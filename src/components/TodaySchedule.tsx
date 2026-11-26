@@ -25,7 +25,7 @@ import type { Medication, DoseLog, UserProfile } from '../types/medication';
 import { soundService } from '../services/sound';
 import { SmartLowStockModal } from './SmartLowStockModal';
 import { AppIcon } from './AppIcon';
-import { AlarmClock3D, Calendar3D, Capsule3D, Clock3D, Hourglass3D } from './Icon3D';
+import { AlarmClock3D, Calendar3D, Capsule3D, Clock3D, Gear3D, Hourglass3D, Speaker3D, Warning3D } from './Icon3D';
 import { toLocalDateStr, daysAgoStr, isScheduledOn } from '../utils/date';
 import { uiLocale, isEnglish } from '../i18n';
 
@@ -483,7 +483,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
               )}
               {slot.timingState === 'delayed' && (
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-700/40 dark:border-amber-500/40">
-                  <AlertCircle className="w-3.5 h-3.5" />
+                  <AlertCircle className="w-3.5 h-3.5 text-amber-700 dark:text-amber-300" />
                   <span>متأخرة عن الموعد</span>
                 </span>
               )}
@@ -605,7 +605,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
               return (
                 <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-900/60 text-rose-800 dark:text-rose-300 text-xs shadow-2xs">
                   <div className="flex items-center gap-2 min-w-0">
-                    <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 animate-bounce" />
+                    <Warning3D className="w-6 h-6 shrink-0" />
                     <span className="font-bold truncate text-[11px] sm:text-xs">
                       تذكير ذكي: متبقي أقل من 3 جرعات ({remainingDoses <= 0 ? 'نفد المخزون' : remainingDoses === 1 ? 'جرعة واحدة فقط' : 'جرعتان فقط'}) — اطلب عبوة الآن!
                     </span>
@@ -682,7 +682,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
             <div className="flex items-center gap-3 min-w-0">
               {/* App Official Icon */}
               {/* Thin light ring separates the blue icon from the blue header */}
-              <AppIcon size="md" className="ring-2 ring-white/50 dark:ring-0 rounded-[10px]" />
+              <AppIcon size="md" className="ring-2 ring-white/50 dark:ring-0 rounded-[24%]" />
 
               <div className="min-w-0">
                 <h1 className="text-base sm:text-lg font-black text-white tracking-tight flex items-center gap-1.5 truncate">
@@ -697,13 +697,13 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
               <button
                 type="button"
                 onClick={onToggleSound}
-                className="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 backdrop-blur-xs transition-colors cursor-pointer"
+                className="p-1.5 rounded-xl bg-white dark:bg-white/10 border border-white dark:border-white/10 transition-colors cursor-pointer"
                 title={soundEnabled ? 'كتم التنبيهات الصوتية' : 'تفعيل التنبيهات الصوتية'}
               >
                 {soundEnabled ? (
-                  <Volume2 className="w-4 h-4 text-white" />
+                  <Speaker3D className="w-7 h-7" />
                 ) : (
-                  <VolumeX className="w-4 h-4 text-white/60" />
+                  <Speaker3D muted className="w-6 h-6" />
                 )}
               </button>
 
@@ -711,10 +711,10 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
                 <button
                   type="button"
                   onClick={onOpenSettings}
-                  className="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 backdrop-blur-xs transition-all cursor-pointer hover:rotate-45 shadow-xs active:scale-95"
+                  className="p-1.5 rounded-xl bg-white dark:bg-white/10 border border-white dark:border-white/10 transition-all cursor-pointer active:scale-95"
                   title="إعدادات الحساب"
                 >
-                  <Settings className="w-4 h-4 text-white" />
+                  <Gear3D className="w-6 h-6" />
                 </button>
               )}
             </div>
@@ -809,7 +809,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-2xl bg-amber-500/20 dark:bg-amber-900/50 border border-amber-400 dark:border-amber-700 flex items-center justify-center text-amber-700 dark:text-amber-300 shrink-0">
-                <AlertTriangle className="w-5 h-5 animate-pulse text-amber-600 dark:text-amber-400" />
+                <Warning3D className="w-7 h-7" />
               </div>
               <div>
                 <div className="flex items-center gap-2">

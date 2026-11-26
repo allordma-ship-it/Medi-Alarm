@@ -505,3 +505,38 @@ html.dark .header-3d .bg-white {
     0 6px 12px -4px rgba(0, 82, 79, 0.5);
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.3);
 }
+
+/* Outline icons (lucide): turquoise gradient stroke, light fill for volume and an embossed
+   shadow, so they sit with the 3D icons. Icons on coloured buttons / headers keep their colour. */
+svg.lucide {
+  stroke: url(#icon3d-teal);
+  fill: rgba(0, 137, 123, 0.1);
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, 0.8)) drop-shadow(0 2px 2px rgba(0, 80, 78, 0.3));
+}
+button.bg-teal-600 svg.lucide,
+button.bg-action svg.lucide,
+button.bg-red-600 svg.lucide,
+button.bg-rose-600 svg.lucide,
+.nav-3d-active svg.lucide,
+.header-3d > div > div > div svg.lucide:not(.keep-3d),
+span.bg-teal-600 svg.lucide,
+span.bg-red-600 svg.lucide,
+.text-white > svg.lucide,
+svg.lucide.text-white,
+[class*="bg-gradient-to"] svg.lucide {
+  stroke: currentColor;
+  fill: none;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.25));
+}
+/* Status colours stay readable (warnings, danger, success) */
+svg.lucide[class*="text-red"],
+svg.lucide[class*="text-rose"],
+svg.lucide[class*="text-amber"],
+svg.lucide[class*="text-orange"] {
+  stroke: currentColor;
+  fill: none;
+}
+html.dark svg.lucide {
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.5));
+  fill: rgba(61, 184, 174, 0.12);
+}

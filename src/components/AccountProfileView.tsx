@@ -24,6 +24,7 @@ import { getDeviceGeminiKey, setDeviceGeminiKey } from '../services/geminiSafety
 import { getLanguage, setLanguage, type AppLanguage } from '../i18n';
 import { Capacitor } from '@capacitor/core';
 import { DoseAlarm } from '../plugins/doseAlarm';
+import { Bell3D, Cloud3D, Speaker3D } from './Icon3D';
 
 const currentLanguage = getLanguage();
 
@@ -271,7 +272,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
         <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 transition-colors">
           <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
             <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2">
-              <Volume2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+              <Speaker3D className="w-7 h-7" />
               <span>نغمة التنبيه</span>
             </h3>
           </div>
@@ -322,7 +323,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
         {/* Section 4: Alert Method */}
         <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-4 transition-colors">
           <h3 className="text-base font-bold text-slate-900 dark:text-white flex items-center gap-2 pb-3 border-b border-slate-100 dark:border-slate-800">
-            <Bell className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+            <Bell3D className="w-7 h-7" />
             <span>طريقة التنبيه</span>
           </h3>
 
@@ -492,7 +493,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
         <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 sm:p-7 border border-slate-200/80 dark:border-slate-800 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4 transition-colors">
           <div className="text-center sm:text-right">
             <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center justify-center sm:justify-start gap-2">
-              <Cloud className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+              <Cloud3D className="w-7 h-7" />
               <span>النسخ الاحتياطي عبر Google Drive</span>
             </h4>
           </div>
