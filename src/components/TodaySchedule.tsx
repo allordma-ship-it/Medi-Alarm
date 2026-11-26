@@ -21,6 +21,13 @@ import {
   Settings
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
+
+/**
+ * Own confetti instance without the Web Worker: in the Android WebView the
+ * worker could stop mid-animation and leave the fireworks frozen on screen.
+ */
+const celebrate = confetti.create(undefined, { useWorker: false, resize: true, disableForReducedMotion: true });
+let celebrationCleanup: ReturnType<typeof setTimeout> | undefined;
 import type { Medication, DoseLog, UserProfile } from '../types/medication';
 import { soundService } from '../services/sound';
 import { SmartLowStockModal } from './SmartLowStockModal';
@@ -389,12 +396,16 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
   const handleTake = (medId: string, time: string) => {
     soundService.playSuccessChime();
     try {
-      confetti({
+      celebrate({
         particleCount: 70,
         spread: 80,
+        ticks: 160,
         origin: { y: 0.6 },
-        colors: ['#059669', '#10b981', '#34d399', '#38bdf8', '#fbbf24'],
+        colors: ['#00897B', '#14A396', '#3DB8AE', '#F7A486', '#F6C36A'],
       });
+      // Safety net: never leave particles on screen, whatever happens to the animation
+      clearTimeout(celebrationCleanup);
+      celebrationCleanup = setTimeout(() => celebrate.reset(), 3500);
     } catch (e) {
       // ignore
     }
