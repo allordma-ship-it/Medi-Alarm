@@ -48,19 +48,31 @@ jobs:
             echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set: building with a temporary debug key (updates will need a reinstall)"
             exit 0
           fi
-          # Pasting on a phone can add spaces, line breaks or invisible characters: keep only base64 characters
-          CLEAN=$(printf '%s' "$KEYSTORE_BASE64" | tr -cd 'A-Za-z0-9+/=')
-          echo "Key text: ${#CLEAN} characters after cleaning (expected 3544)"
-          if ! printf '%s' "$CLEAN" | base64 -d > "$RUNNER_TEMP/release.keystore" 2>/dev/null; then
-            echo "::error::ANDROID_KEYSTORE_BASE64 is not valid: paste the long line from github-secrets.txt again"
-            exit 1
-          fi
-          PASS=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d ' \r\n\t')
+          export PASS=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d ' \r\n\t')
           echo "::add-mask::$PASS"
-          if ! keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storepass "$PASS" -alias mediremind > /dev/null 2>&1; then
-            echo "::error::The key or its password does not match: check both secrets against github-secrets.txt"
-            exit 1
-          fi
+          # The pasted text may contain extra lines (e.g. the SHA-1 line), spaces or
+          # invisible characters: try the likely key texts and keep the one that opens with the password
+          python3 - "$RUNNER_TEMP/release.keystore" <<'PY'
+          import base64, os, re, subprocess, sys
+          raw, pw, out = os.environ["KEYSTORE_BASE64"], os.environ["PASS"], sys.argv[1]
+          tokens = sorted(re.findall(r"[A-Za-z0-9+/=]+", raw), key=len, reverse=True)
+          before_sha = re.split(r"SHA-?1", raw)[0]
+          long_parts = "".join(t for t in re.findall(r"[A-Za-z0-9+/=]+", before_sha) if len(t) >= 40)  # key split by line breaks
+          candidates = [tokens[0] if tokens else "", long_parts, re.sub(r"[^A-Za-z0-9+/=]", "", before_sha), re.sub(r"[^A-Za-z0-9+/=]", "", raw)]
+          for c in candidates:
+              try:
+                  data = base64.b64decode(c, validate=True)
+              except Exception:
+                  continue
+              open(out, "wb").write(data)
+              ok = subprocess.run(["keytool", "-list", "-keystore", out, "-storepass", pw, "-alias", "mediremind"],
+                                  capture_output=True).returncode == 0
+              if ok:
+                  print(f"Key found ({len(c)} characters)")
+                  sys.exit(0)
+          print("::error::The signing key could not be read with the password: check both secrets against github-secrets.txt")
+          sys.exit(1)
+          PY
           echo "Signing with the fixed key, fingerprint:"
           keytool -list -v -keystore "$RUNNER_TEMP/release.keystore" -storepass "$PASS" -alias mediremind | grep "SHA1:"
           echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
