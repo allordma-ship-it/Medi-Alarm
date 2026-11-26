@@ -42,19 +42,32 @@ jobs:
       - name: Restore signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
-            echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
-            echo "Signing with the fixed key"
-          else
+          if [ -z "$KEYSTORE_BASE64" ]; then
             echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set: building with a temporary debug key (updates will need a reinstall)"
+            exit 0
           fi
+          # Pasting on a phone can add spaces, line breaks or invisible characters: keep only base64 characters
+          CLEAN=$(printf '%s' "$KEYSTORE_BASE64" | tr -cd 'A-Za-z0-9+/=')
+          echo "Key text: ${#CLEAN} characters after cleaning (expected 3544)"
+          if ! printf '%s' "$CLEAN" | base64 -d > "$RUNNER_TEMP/release.keystore" 2>/dev/null; then
+            echo "::error::ANDROID_KEYSTORE_BASE64 is not valid: paste the long line from github-secrets.txt again"
+            exit 1
+          fi
+          PASS=$(printf '%s' "$KEYSTORE_PASSWORD" | tr -d ' \r\n\t')
+          echo "::add-mask::$PASS"
+          if ! keytool -list -keystore "$RUNNER_TEMP/release.keystore" -storepass "$PASS" -alias mediremind > /dev/null 2>&1; then
+            echo "::error::The key or its password does not match: check both secrets against github-secrets.txt"
+            exit 1
+          fi
+          echo "Signing with the fixed key, fingerprint:"
+          keytool -list -v -keystore "$RUNNER_TEMP/release.keystore" -storepass "$PASS" -alias mediremind | grep "SHA1:"
+          echo "ANDROID_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$PASS" >> "$GITHUB_ENV"
 
       - name: Build APK
         working-directory: android
-        env:
-          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           chmod +x gradlew
           if [ -n "$ANDROID_KEYSTORE_PATH" ]; then
