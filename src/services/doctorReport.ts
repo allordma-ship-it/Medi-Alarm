@@ -1,4 +1,6 @@
+import { Capacitor } from '@capacitor/core';
 import type { DoseLog, Medication } from '../types/medication';
+import { DoseAlarm } from '../plugins/doseAlarm';
 import { daysAgoStr, isScheduledOn, toLocalDateStr } from '../utils/date';
 import { isEnglish, tr, uiLocale } from '../i18n';
 
@@ -154,9 +156,7 @@ export function buildDoctorReportHtml(medications: Medication[], logs: DoseLog[]
 export async function printDoctorReport(medications: Medication[], logs: DoseLog[], days = 30): Promise<void> {
   const html = buildDoctorReportHtml(medications, logs, days);
   const jobName = `medication-report-${toLocalDateStr()}`;
-  const { Capacitor } = await import('@capacitor/core');
   if (Capacitor.isNativePlatform()) {
-    const { DoseAlarm } = await import('../plugins/doseAlarm');
     await DoseAlarm.printHtml({ html, jobName });
     return;
   }
