@@ -13,6 +13,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 
@@ -26,11 +27,13 @@ import org.json.JSONObject;
 public class AlarmSoundService extends Service {
 
     private static AlarmSoundService running;
+    private static int ringingId;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private MediaPlayer player;
     private Vibrator vibrator;
     private int savedVolume = -1;
+    private PowerManager.WakeLock wakeLock;
 
     /** Starts ringing for an alarm. Returns false if Android refused the service. */
     static boolean start(Context ctx, int alarmId) {
@@ -43,6 +46,11 @@ public class AlarmSoundService extends Service {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /** Id of the alarm that is ringing right now (0 = none). */
+    static int ringingAlarmId() {
+        return running != null ? ringingId : 0;
     }
 
     /** Stops ringing now (button pressed) and removes the alarm notification. */
@@ -77,6 +85,7 @@ public class AlarmSoundService extends Service {
         }
 
         stopSound(); // a new alarm replaces one that is still ringing
+        ringingId = id;
         startSound();
         int seconds = AlarmStore.getSettings(this).optInt("ringSeconds", 15);
         handler.removeCallbacksAndMessages(null);
@@ -86,6 +95,11 @@ public class AlarmSoundService extends Service {
 
     private void startSound() {
         JSONObject s = AlarmStore.getSettings(this);
+        PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+        if (pm != null && wakeLock == null) {
+            wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mediremind:alarm");
+            wakeLock.acquire(60_000L);
+        }
         String tone = s.optString("tone", "gentle");
         int seconds = s.optInt("ringSeconds", 15);
         int volume = s.optInt("volume", -1); // -1 = keep the phone's alarm volume
@@ -133,6 +147,10 @@ public class AlarmSoundService extends Service {
 
     private void stopSound() {
         releasePlayer();
+        if (wakeLock != null) {
+            if (wakeLock.isHeld()) wakeLock.release();
+            wakeLock = null;
+        }
         if (vibrator != null) {
             vibrator.cancel();
             vibrator = null;
@@ -168,6 +186,7 @@ public class AlarmSoundService extends Service {
      */
     private void finish(boolean removeNotification) {
         handler.removeCallbacksAndMessages(null);
+        ringingId = 0;
         stopSound();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopForeground(removeNotification ? STOP_FOREGROUND_REMOVE : STOP_FOREGROUND_DETACH);

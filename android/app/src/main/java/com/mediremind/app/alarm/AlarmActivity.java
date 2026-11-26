@@ -39,13 +39,33 @@ public class AlarmActivity extends Activity {
         super.onCreate(savedInstanceState);
         showOverLockScreen();
         current = new WeakReference<>(this);
+        if (!startRingingIfFromAlarm(getIntent())) return;
         render(getIntent());
+    }
+
+    /**
+     * Opened by the alarm itself: start the sound + notification. Returns false
+     * (and closes) when the dose was already handled in the meantime.
+     */
+    private boolean startRingingIfFromAlarm(Intent intent) {
+        if (!intent.getBooleanExtra(AlarmScheduler.EXTRA_FROM_ALARM, false)) return true;
+        int id = intent.getIntExtra(AlarmScheduler.EXTRA_ALARM_ID, 0);
+        JSONObject alarm = AlarmStore.findAlarm(this, id);
+        NextDoseWidget.updateAll(this);
+        if (alarm == null || AlarmStore.allDone(this, alarm)) {
+            finish();
+            return false;
+        }
+        if (!AlarmSoundService.start(this, id)) AlarmScheduler.showAlarm(this, alarm, false);
+        intent.removeExtra(AlarmScheduler.EXTRA_FROM_ALARM); // don't ring again on rotation / re-render
+        return true;
     }
 
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        if (!startRingingIfFromAlarm(intent)) return;
         render(intent);
     }
 

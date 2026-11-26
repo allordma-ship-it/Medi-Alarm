@@ -29,6 +29,9 @@ final class AlarmScheduler {
     static final String ACTION_TAKE = "take";
     static final String ACTION_SNOOZE = "snooze";
     static final String ACTION_STOP = "stop";
+    /** Set on the intent when the alarm itself (not a tap) opened the alarm screen. */
+    static final String EXTRA_FROM_ALARM = "fromAlarm";
+    private static final String ACTION_FIRE = "com.mediremind.app.alarm.FIRE";
 
     private static final String CHANNEL_PREFIX = "alarm_";
 
@@ -43,7 +46,7 @@ final class AlarmScheduler {
         if (previous != null) {
             for (int i = 0; i < previous.length(); i++) {
                 JSONObject a = previous.optJSONObject(i);
-                if (a != null) am.cancel(firePendingIntent(ctx, a.optInt("id")));
+                if (a != null) cancelOne(ctx, a.optInt("id"));
             }
         }
         long now = System.currentTimeMillis();
@@ -62,12 +65,25 @@ final class AlarmScheduler {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         AlarmStore.addAlarm(ctx, alarm);
+        AlarmActions.unsilence(alarm.optInt("id"));
         setAlarm(ctx, am, alarm);
     }
 
     static void cancelOne(Context ctx, int id) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-        if (am != null) am.cancel(firePendingIntent(ctx, id));
+        if (am == null) return;
+        am.cancel(firePendingIntent(ctx, id));
+        am.cancel(alarmScreenPendingIntent(ctx, id));
+    }
+
+    /** Opens AlarmActivity at the alarm time (used with setAlarmClock). */
+    private static PendingIntent alarmScreenPendingIntent(Context ctx, int id) {
+        Intent i = new Intent(ctx, AlarmActivity.class);
+        i.setAction(ACTION_FIRE); // distinct from the notification's tap intent
+        i.putExtra(EXTRA_ALARM_ID, id);
+        i.putExtra(EXTRA_FROM_ALARM, true);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+        return PendingIntent.getActivity(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private static void setAlarm(Context ctx, AlarmManager am, JSONObject a) {
@@ -78,7 +94,16 @@ final class AlarmScheduler {
             if (exactAllowed) {
                 PendingIntent show = PendingIntent.getActivity(
                     ctx, a.optInt("id"), launchAppIntent(ctx), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-                am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), fire);
+                // Like the clock app: the alarm opens the alarm screen itself (wakes the
+                // screen, shows over the lock screen) without needing the full-screen
+                // notification permission that Android 14+ blocks by default.
+                am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, show), alarmScreenPendingIntent(ctx, a.optInt("id")));
+                // Safety net 2 s later: rings via the service if the screen could not be opened
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at + 2000, fire);
+                } else {
+                    am.setExact(AlarmManager.RTC_WAKEUP, at + 2000, fire);
+                }
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, fire);
             } else {
@@ -214,6 +239,18 @@ final class AlarmScheduler {
             .addAction(0, AlarmStore.label(ctx, "snooze", "Snooze"), actionPendingIntent(ctx, id, ACTION_SNOOZE))
             .addAction(0, AlarmStore.label(ctx, "stop", "Stop"), actionPendingIntent(ctx, id, ACTION_STOP))
             .setDeleteIntent(actionPendingIntent(ctx, id, ACTION_STOP));
+        // Lock screen: a version without medication names, but with the buttons,
+        // so the alarm can be handled without unlocking
+        NotificationCompat.Builder pub = new NotificationCompat.Builder(ctx, channelId)
+            .setSmallIcon(smallIcon(ctx))
+            .setContentTitle(AlarmStore.label(ctx, "heading", "Medication reminder"))
+            .setContentText(alarm.optString("time"))
+            .setColor(0xFF00897B)
+            .setContentIntent(fullPi)
+            .addAction(0, AlarmStore.label(ctx, "take", "Taken"), actionPendingIntent(ctx, id, ACTION_TAKE))
+            .addAction(0, AlarmStore.label(ctx, "snooze", "Snooze"), actionPendingIntent(ctx, id, ACTION_SNOOZE))
+            .addAction(0, AlarmStore.label(ctx, "stop", "Stop"), actionPendingIntent(ctx, id, ACTION_STOP));
+        b.setPublicVersion(pub.build());
         if (silent) b.setSilent(true);
         return b.build();
     }

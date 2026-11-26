@@ -11,6 +11,18 @@ final class AlarmActions {
 
     private AlarmActions() {}
 
+    /** Alarms silenced by a button press (so the 2-second safety net doesn't restart them). */
+    private static final java.util.Set<Integer> silenced = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
+    static boolean wasSilenced(int id) {
+        return silenced.contains(id);
+    }
+
+    /** A snooze reuses its id: it must be able to ring again. */
+    static void unsilence(int id) {
+        silenced.remove(id);
+    }
+
     /** "Taken" for all medications of this alarm. */
     static void take(Context ctx, JSONObject alarm) {
         takeMeds(ctx, alarm, remainingMeds(ctx, alarm));
@@ -30,6 +42,7 @@ final class AlarmActions {
     }
 
     private static void finishMeds(Context ctx, JSONObject alarm, JSONArray meds, String type) {
+        silenced.add(alarm.optInt("id"));
         String date = alarm.optString("date");
         String time = alarm.optString("time");
         AlarmSoundService.stopRinging();
@@ -59,6 +72,7 @@ final class AlarmActions {
 
     /** "Snooze": stop ringing now and ring again after the snooze time. */
     static void snooze(Context ctx, JSONObject alarm) {
+        silenced.add(alarm.optInt("id"));
         AlarmSoundService.stopRinging();
         AlarmScheduler.dismiss(ctx, alarm.optInt("id"));
         int minutes = AlarmStore.getSettings(ctx).optInt("snoozeMinutes", 10);
@@ -76,6 +90,7 @@ final class AlarmActions {
 
     /** "Stop": silence this alert only; later repeats still come if the dose isn't recorded. */
     static void stop(Context ctx, JSONObject alarm) {
+        silenced.add(alarm.optInt("id"));
         AlarmSoundService.stopRinging();
         AlarmScheduler.dismiss(ctx, alarm.optInt("id"));
     }
