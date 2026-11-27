@@ -2,6 +2,19 @@
 // Keys are the exact Arabic texts with whitespace collapsed.
 
 export const EN_STRINGS: Record<string, string> = {
+  "الإشعارات": "Notifications",
+  "الإشعارات مغلقة: لن يظهر التنبيه.": "Notifications are off: the alarm will not appear.",
+  "المنبهات الدقيقة": "Exact alarms",
+  "غير مسموحة: قد يتأخر التنبيه عدة دقائق. فعّل \"المنبهات والتذكيرات\".": "Not allowed: alarms may be several minutes late. Turn on \"Alarms & reminders\".",
+  "توفير البطارية": "Battery saving",
+  "مفعّل للتطبيق. في Samsung: الإعدادات ← البطارية ← حدود استخدام الخلفية ← أضف التطبيق إلى \"التطبيقات غير الخاملة أبداً\".": "On for this app. On Samsung: Settings → Battery → Background usage limits → add the app to \"Never sleeping apps\".",
+  "مفعّل للتطبيق: قد يؤخر النظام التنبيهات. اختر \"غير مقيّد\" للتطبيق.": "On for this app: the system may delay alarms. Choose \"Unrestricted\".",
+  "شاشة التنبيه الكاملة": "Full-screen alarm",
+  "غير مسموحة: يعمل المنبه، لكن السماح بها يحسّن ظهوره فوق شاشة القفل.": "Not allowed: the alarm still works, but allowing it improves how it shows over the lock screen.",
+  "موثوقية التنبيهات على هذا الهاتف": "Alarm reliability on this phone",
+  "كل شيء جاهز: التنبيهات ستعمل في وقتها حتى والتطبيق مغلق.": "All set: alarms will ring on time, even when the app is closed.",
+  "التنبيهات الحالية مجدولة بشكل غير دقيق وقد تتأخر.": "Current alarms are scheduled inexactly and may be late.",
+  "إصلاح": "Fix",
   "الجرعة القادمة": "Next dose",
   "لا توجد جرعات قادمة": "No upcoming doses",
   "غداً": "Tomorrow",

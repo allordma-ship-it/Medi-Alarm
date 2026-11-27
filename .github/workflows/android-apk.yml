@@ -39,6 +39,12 @@ jobs:
       - name: Sync Capacitor
         run: npx cap sync android
 
+      - name: Android unit tests
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew testDebugUnitTest --no-daemon
+
       - name: Restore signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}

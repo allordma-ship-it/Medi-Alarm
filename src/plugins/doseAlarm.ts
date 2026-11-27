@@ -13,6 +13,8 @@ export interface NativeAlarm {
   /** names in the same order as medIds (shown on the lock-screen alarm) */
   medNames: string[];
   repeat: number;
+  /** minutes after the dose time (repeat alerts); lets Android recompute the time after a time-zone change */
+  offsetMin: number;
 }
 
 export interface AlarmAction {
@@ -22,6 +24,16 @@ export interface AlarmAction {
   medIds: string[];
   /** epoch ms when the button was pressed */
   at: number;
+}
+
+export interface AlarmStatus {
+  exactAlarms: boolean;
+  fullScreen: boolean;
+  notifications: boolean;
+  batteryUnrestricted: boolean;
+  /** exact = on time (alarm clock); inexact = Android may delay alarms; none = nothing scheduled */
+  scheduleMode: 'exact' | 'inexact' | 'none';
+  manufacturer: string;
 }
 
 export interface DoseAlarmPlugin {
@@ -41,8 +53,11 @@ export interface DoseAlarmPlugin {
     done: string[];
   }): Promise<void>;
   consumeActions(): Promise<{ actions: AlarmAction[] }>;
-  getStatus(): Promise<{ exactAlarms: boolean; fullScreen: boolean }>;
+  getStatus(): Promise<AlarmStatus>;
   openFullScreenSettings(): Promise<void>;
+  openExactAlarmSettings(): Promise<void>;
+  openBatterySettings(): Promise<void>;
+  openNotificationSettings(): Promise<void>;
   /** Android print dialog (print or "Save as PDF") for an HTML page */
   printHtml(options: { html: string; jobName: string }): Promise<void>;
   addListener(event: 'actionsPending', cb: () => void): Promise<PluginListenerHandle>;

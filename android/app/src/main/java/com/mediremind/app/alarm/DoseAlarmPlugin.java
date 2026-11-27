@@ -107,10 +107,56 @@ public class DoseAlarmPlugin extends Plugin {
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             fullScreen = nm != null && nm.canUseFullScreenIntent();
         }
+        android.os.PowerManager pm = (android.os.PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+        boolean batteryUnrestricted = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+            || (pm != null && pm.isIgnoringBatteryOptimizations(ctx.getPackageName()));
+        boolean notifications = androidx.core.app.NotificationManagerCompat.from(ctx).areNotificationsEnabled();
         JSObject ret = new JSObject();
         ret.put("exactAlarms", exact);
         ret.put("fullScreen", fullScreen);
+        ret.put("notifications", notifications);
+        ret.put("batteryUnrestricted", batteryUnrestricted);
+        ret.put("scheduleMode", AlarmStore.getScheduleMode(ctx));
+        ret.put("manufacturer", Build.MANUFACTURER);
         call.resolve(ret);
+    }
+
+    /** System page for "Alarms & reminders" (exact alarms, Android 12+). */
+    @PluginMethod
+    public void openExactAlarmSettings(PluginCall call) {
+        Intent i = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            ? new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + getContext().getPackageName()))
+            : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
+        startSettings(i, call);
+    }
+
+    /** List of apps where battery optimisation can be turned off. */
+    @PluginMethod
+    public void openBatterySettings(PluginCall call) {
+        Intent i = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+            ? new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+            : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
+        startSettings(i, call);
+    }
+
+    /** The app's notification settings. */
+    @PluginMethod
+    public void openNotificationSettings(PluginCall call) {
+        Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+        i.putExtra(Settings.EXTRA_APP_PACKAGE, getContext().getPackageName());
+        startSettings(i, call);
+    }
+
+    private void startSettings(Intent i, PluginCall call) {
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            getContext().startActivity(i);
+        } catch (Exception e) {
+            Intent fallback = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getContext().getPackageName()));
+            fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(fallback);
+        }
+        call.resolve();
     }
 
     /** Opens the system page where the lock-screen alarm can be allowed (Android 14+). */

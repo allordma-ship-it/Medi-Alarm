@@ -59,6 +59,41 @@ final class AlarmScheduler {
             setAlarm(ctx, am, a);
         }
         AlarmStore.setAlarms(ctx, future);
+        // Exact = alarm-clock alarms (on time, also in Doze). Inexact = Android did not
+        // allow exact alarms: they can be late; the app shows this with a fix button.
+        AlarmStore.setScheduleMode(ctx, future.length() == 0 ? "none" : exactAllowed(am) ? "exact" : "inexact");
+    }
+
+    static boolean exactAllowed(AlarmManager am) {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms();
+    }
+
+    /**
+     * After a time-zone (or clock) change: recompute every dose alarm from its
+     * local date + time so 08:00 stays 08:00 on the phone's clock, then reschedule.
+     * Snoozes are relative ("in 10 minutes") and keep their absolute time.
+     */
+    static void recomputeAfterTimeChange(Context ctx) {
+        JSONArray previous = AlarmStore.getAlarms(ctx);
+        JSONArray updated = new JSONArray();
+        java.util.TimeZone tz = java.util.TimeZone.getDefault();
+        for (int i = 0; i < previous.length(); i++) {
+            JSONObject a = previous.optJSONObject(i);
+            if (a == null) continue;
+            if (!"snooze".equals(a.optString("kind"))) {
+                long at = AlarmMath.localToEpoch(a.optString("date"), a.optString("time"), a.optInt("offsetMin", 0), tz);
+                if (at > 0) {
+                    try {
+                        a.put("at", at);
+                    } catch (org.json.JSONException ignored) {
+                        // keep the old time
+                    }
+                }
+            }
+            updated.put(a);
+        }
+        AlarmStore.setAlarms(ctx, updated);
+        rescheduleAll(ctx, previous);
     }
 
     static void scheduleOne(Context ctx, JSONObject alarm) {
@@ -89,9 +124,8 @@ final class AlarmScheduler {
     private static void setAlarm(Context ctx, AlarmManager am, JSONObject a) {
         long at = a.optLong("at");
         PendingIntent fire = firePendingIntent(ctx, a.optInt("id"));
-        boolean exactAllowed = Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms();
         try {
-            if (exactAllowed) {
+            if (exactAllowed(am)) {
                 PendingIntent show = PendingIntent.getActivity(
                     ctx, a.optInt("id"), launchAppIntent(ctx), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
                 // Like the clock app: the alarm opens the alarm screen itself (wakes the

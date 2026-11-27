@@ -201,6 +201,7 @@ export async function syncNativeReminders(medications: Medication[], doseLogs: D
             medIds: meds.map(x => x.id),
             medNames: meds.map(x => x.name),
             repeat,
+            offsetMin: minutesLater,
           });
         });
       }

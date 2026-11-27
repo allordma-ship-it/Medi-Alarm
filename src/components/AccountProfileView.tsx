@@ -20,6 +20,7 @@ import { soundService } from '../services/sound';
 import { applyTheme } from '../services/theme';
 import { AppIcon } from './AppIcon';
 import { BackupCard } from './BackupCard';
+import { AlarmReliabilityCard } from './AlarmReliabilityCard';
 import { getDeviceGeminiKey, setDeviceGeminiKey } from '../services/geminiSafety';
 import { getLanguage, setLanguage, type AppLanguage } from '../i18n';
 import { Capacitor } from '@capacitor/core';
@@ -85,19 +86,6 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
   const [geminiKey, setGeminiKey] = useState(getDeviceGeminiKey());
   const [geminiKeySaved, setGeminiKeySaved] = useState(false);
 
-  // Android: is the alarm allowed to appear over the lock screen?
-  const [lockScreenAlarmBlocked, setLockScreenAlarmBlocked] = useState(false);
-  useEffect(() => {
-    if (!Capacitor.isNativePlatform()) return;
-    const check = () =>
-      DoseAlarm.getStatus()
-        .then(st => setLockScreenAlarmBlocked(!st.fullScreen))
-        .catch(() => {});
-    check();
-    const onVisible = () => document.visibilityState === 'visible' && check();
-    document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
-  }, []);
 
   const handleTestRingtone = (toneId: RingtoneOption) => {
     // Preview at the volume currently selected on this page
@@ -354,19 +342,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
             })}
           </div>
 
-          {lockScreenAlarmBlocked && (
-            <div className="p-3.5 rounded-2xl border border-amber-700/30 bg-amber-100 text-amber-700 text-xs space-y-2">
-              <p className="font-bold">شاشة التنبيه على القفل غير مسموحة</p>
-              <p>اسمح للتطبيق بعرض التنبيه بملء الشاشة حتى تستطيع تسجيل الجرعة أو تأجيلها دون فتح القفل.</p>
-              <button
-                type="button"
-                onClick={() => DoseAlarm.openFullScreenSettings()}
-                className="px-3 py-2 rounded-xl bg-amber-500 text-slate-950 font-bold cursor-pointer"
-              >
-                فتح الإعدادات
-              </button>
-            </div>
-          )}
+          <AlarmReliabilityCard />
         </div>
 
         {/* Section 5: Repetition and Duration */}

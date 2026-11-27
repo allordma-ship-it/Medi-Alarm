@@ -1,0 +1,90 @@
+import React, { useEffect, useState } from 'react';
+import { Capacitor } from '@capacitor/core';
+import { CheckCircle2, AlertTriangle } from 'lucide-react';
+import { DoseAlarm, type AlarmStatus } from '../plugins/doseAlarm';
+
+/**
+ * Android only: what could stop the alarms from ringing on time, each with a
+ * button to the right system page. Re-checked whenever the app comes back.
+ */
+export const AlarmReliabilityCard: React.FC = () => {
+  const [status, setStatus] = useState<AlarmStatus | null>(null);
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const check = () => DoseAlarm.getStatus().then(setStatus).catch(() => {});
+    check();
+    const onVisible = () => document.visibilityState === 'visible' && check();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, []);
+
+  if (!status) return null;
+
+  const items: Array<{ ok: boolean; critical: boolean; title: string; fix: string; open: () => Promise<void> }> = [
+    {
+      ok: status.notifications,
+      critical: true,
+      title: 'الإشعارات',
+      fix: 'الإشعارات مغلقة: لن يظهر التنبيه.',
+      open: () => DoseAlarm.openNotificationSettings(),
+    },
+    {
+      ok: status.exactAlarms,
+      critical: true,
+      title: 'المنبهات الدقيقة',
+      fix: 'غير مسموحة: قد يتأخر التنبيه عدة دقائق. فعّل "المنبهات والتذكيرات".',
+      open: () => DoseAlarm.openExactAlarmSettings(),
+    },
+    {
+      ok: status.batteryUnrestricted,
+      critical: false,
+      title: 'توفير البطارية',
+      fix:
+        status.manufacturer.toLowerCase() === 'samsung'
+          ? 'مفعّل للتطبيق. في Samsung: الإعدادات ← البطارية ← حدود استخدام الخلفية ← أضف التطبيق إلى "التطبيقات غير الخاملة أبداً".'
+          : 'مفعّل للتطبيق: قد يؤخر النظام التنبيهات. اختر "غير مقيّد" للتطبيق.',
+      open: () => DoseAlarm.openBatterySettings(),
+    },
+    {
+      ok: status.fullScreen,
+      critical: false,
+      title: 'شاشة التنبيه الكاملة',
+      fix: 'غير مسموحة: يعمل المنبه، لكن السماح بها يحسّن ظهوره فوق شاشة القفل.',
+      open: () => DoseAlarm.openFullScreenSettings(),
+    },
+  ];
+  const problems = items.filter(i => !i.ok);
+
+  return (
+    <div className="p-3.5 rounded-2xl border border-line bg-chip text-xs space-y-2.5">
+      <p className="font-bold text-slate-900 dark:text-white">موثوقية التنبيهات على هذا الهاتف</p>
+      {problems.length === 0 && (
+        <p className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold">
+          <CheckCircle2 className="w-4 h-4" />
+          <span>كل شيء جاهز: التنبيهات ستعمل في وقتها حتى والتطبيق مغلق.</span>
+        </p>
+      )}
+      {status.scheduleMode === 'inexact' && (
+        <p className="font-bold text-red-600">التنبيهات الحالية مجدولة بشكل غير دقيق وقد تتأخر.</p>
+      )}
+      {problems.map(p => (
+        <div key={p.title} className="flex items-start justify-between gap-2">
+          <p className={`flex items-start gap-1.5 ${p.critical ? 'text-red-600' : 'text-amber-700 dark:text-amber-300'}`}>
+            <AlertTriangle className={`w-4 h-4 shrink-0 mt-0.5 ${p.critical ? 'text-red-600' : 'text-amber-700'}`} />
+            <span>
+              <b>{p.title}:</b> {p.fix}
+            </span>
+          </p>
+          <button
+            type="button"
+            onClick={() => p.open().catch(() => {})}
+            className="px-3 py-1.5 rounded-xl bg-teal-600 text-white font-bold shrink-0 cursor-pointer"
+          >
+            إصلاح
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+};

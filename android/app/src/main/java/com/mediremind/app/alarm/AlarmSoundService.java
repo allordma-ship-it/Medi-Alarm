@@ -48,6 +48,21 @@ public class AlarmSoundService extends Service {
         }
     }
 
+    /** Puts the alarm volume back if a ringing alarm raised it (also after a crash / reboot). */
+    static void restoreVolumeIfPending(Context ctx) {
+        int level = AlarmStore.getVolumeToRestore(ctx);
+        if (level < 0) return;
+        AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        if (am != null) {
+            try {
+                am.setStreamVolume(AudioManager.STREAM_ALARM, level, 0);
+            } catch (SecurityException ignored) {
+                // Do Not Disturb: leave as is
+            }
+        }
+        AlarmStore.setVolumeToRestore(ctx, -1);
+    }
+
     /** Id of the alarm that is ringing right now (0 = none). */
     static int ringingAlarmId() {
         return running != null ? ringingId : 0;
@@ -84,6 +99,7 @@ public class AlarmSoundService extends Service {
             return START_NOT_STICKY;
         }
 
+        if (running == null || ringingId == 0) restoreVolumeIfPending(this); // left over from a killed process
         stopSound(); // a new alarm replaces one that is still ringing
         ringingId = id;
         startSound();
@@ -104,15 +120,25 @@ public class AlarmSoundService extends Service {
         int seconds = s.optInt("ringSeconds", 15);
         int volume = s.optInt("volume", -1); // -1 = keep the phone's alarm volume
 
+        // App volume first (AlarmMath.planVolume): a level at or below the phone's
+        // alarm volume only turns down our own player; only a HIGHER level raises
+        // the alarm stream, and the previous level is saved so it can be restored
+        // even if the process is killed while ringing.
+        float gain = 1f;
         AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        if (am != null && volume >= 0) {
-            try {
-                savedVolume = am.getStreamVolume(AudioManager.STREAM_ALARM);
-                int max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
-                int target = Math.max(1, Math.round(max * volume / 100f));
-                am.setStreamVolume(AudioManager.STREAM_ALARM, target, 0);
-            } catch (SecurityException e) {
-                savedVolume = -1; // e.g. Do Not Disturb: keep the current level
+        if (am != null) {
+            int current = am.getStreamVolume(AudioManager.STREAM_ALARM);
+            AlarmMath.VolumePlan plan = AlarmMath.planVolume(current, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), volume);
+            gain = plan.playerGain;
+            if (plan.streamLevel >= 0 && plan.streamLevel != current) {
+                try {
+                    AlarmStore.setVolumeToRestore(this, current);
+                    am.setStreamVolume(AudioManager.STREAM_ALARM, plan.streamLevel, 0);
+                    savedVolume = current;
+                } catch (SecurityException e) {
+                    AlarmStore.setVolumeToRestore(this, -1); // e.g. Do Not Disturb: keep the current level
+                    savedVolume = -1;
+                }
             }
         }
 
@@ -125,6 +151,11 @@ public class AlarmSoundService extends Service {
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build());
                 player.setDataSource(this, Uri.parse("android.resource://" + getPackageName() + "/" + res));
+                player.setVolume(gain, gain);
+                player.setOnErrorListener((mp, what, extra) -> {
+                    releasePlayer();
+                    return true;
+                });
                 player.prepare();
                 player.start();
             } catch (Exception e) {
@@ -156,14 +187,7 @@ public class AlarmSoundService extends Service {
             vibrator = null;
         }
         if (savedVolume >= 0) {
-            AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-            if (am != null) {
-                try {
-                    am.setStreamVolume(AudioManager.STREAM_ALARM, savedVolume, 0);
-                } catch (SecurityException ignored) {
-                    // leave as is
-                }
-            }
+            restoreVolumeIfPending(this);
             savedVolume = -1;
         }
     }

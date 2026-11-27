@@ -22,6 +22,8 @@ final class AlarmStore {
     private static final String KEY_SETTINGS = "settings";
     private static final String KEY_ACTIONS = "actions";
     private static final String KEY_DONE = "done";
+    private static final String KEY_MODE = "scheduleMode";
+    private static final String KEY_RESTORE_VOLUME = "restoreAlarmVolume";
 
     private AlarmStore() {}
 
@@ -74,6 +76,26 @@ final class AlarmStore {
         JSONObject labels = getSettings(ctx).optJSONObject("labels");
         String v = labels != null ? labels.optString(key, "") : "";
         return v.isEmpty() ? fallback : v;
+    }
+
+    // ---- scheduling mode: "exact" (alarm clock) or "inexact" (exact alarms not allowed)
+
+    static void setScheduleMode(Context ctx, String mode) {
+        prefs(ctx).edit().putString(KEY_MODE, mode).apply();
+    }
+
+    static String getScheduleMode(Context ctx) {
+        return prefs(ctx).getString(KEY_MODE, "none");
+    }
+
+    // ---- alarm volume to restore if the app was killed while ringing (-1 = nothing)
+
+    static void setVolumeToRestore(Context ctx, int level) {
+        prefs(ctx).edit().putInt(KEY_RESTORE_VOLUME, level).commit();
+    }
+
+    static int getVolumeToRestore(Context ctx) {
+        return prefs(ctx).getInt(KEY_RESTORE_VOLUME, -1);
     }
 
     // ---- handled doses: "date|time|medicationId" ----
