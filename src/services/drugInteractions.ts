@@ -3,6 +3,13 @@ import type { DrugInteraction, Medication, OverdoseWarning, WarningSeverity } fr
 interface DrugAlias {
   standardKey: string;
   names: string[];
+  /**
+   * General adult maximum per day in mg from product labelling (SmPC / BNF),
+   * oral solid forms only. Educational, not patient-specific: renal / hepatic
+   * function, age, weight and indication can lower it. Every value and its
+   * source are listed in docs/CLINICAL_RULES.md. Drugs whose maximum depends on
+   * indication or monitoring (e.g. warfarin – INR) deliberately have none.
+   */
   maxDailyMg?: number;
 }
 
@@ -25,12 +32,11 @@ export const KNOWN_DRUGS: Record<string, DrugAlias> = {
   warfarin: {
     standardKey: 'warfarin',
     names: ['warfarin', 'coumadin', 'وارفارين', 'كومادين'],
-    maxDailyMg: 10,
   },
   metformin: {
     standardKey: 'metformin',
     names: ['metformin', 'glucophage', 'ميتفورمين', 'جلوكوفاج'],
-    maxDailyMg: 2550,
+    maxDailyMg: 3000,
   },
   lisinopril: {
     standardKey: 'lisinopril',
@@ -40,7 +46,6 @@ export const KNOWN_DRUGS: Record<string, DrugAlias> = {
   potassium: {
     standardKey: 'potassium',
     names: ['potassium', 'k-dur', 'potassium chloride', 'بوتاسيوم', 'كلوريد البوتاسيوم'],
-    maxDailyMg: 4000,
   },
   ciprofloxacin: {
     standardKey: 'ciprofloxacin',
@@ -54,7 +59,6 @@ export const KNOWN_DRUGS: Record<string, DrugAlias> = {
   omeprazole: {
     standardKey: 'omeprazole',
     names: ['omeprazole', 'losec', 'prilosec', 'أوميبرازول', 'اوميبرازول', 'لوزيك'],
-    maxDailyMg: 40,
   },
   clopidogrel: {
     standardKey: 'clopidogrel',
@@ -92,7 +96,6 @@ export const KNOWN_DRUGS: Record<string, DrugAlias> = {
   amoxicillin: {
     standardKey: 'amoxicillin',
     names: ['amoxicillin', 'augmentin', 'أموكسيسيلين', 'اوجمنتين', 'أوجمنتين'],
-    maxDailyMg: 3000,
   },
   cetirizine: {
     standardKey: 'cetirizine',
@@ -475,27 +478,36 @@ function normalizeUnit(unit: string | undefined): string {
 
 export function checkOverdose(medications: Medication[]): OverdoseWarning[] {
   const warnings: OverdoseWarning[] = [];
+  // mg per day of each known active ingredient, summed over all products
+  const perIngredient = new Map<string, { mg: number; meds: Medication[]; flagged: boolean }>();
 
   for (const med of medications) {
+    // "As needed": no fixed schedule, so no scheduled daily total to check
+    if (med.frequency === 'as_needed') continue;
+    // Incomplete data: never calculate with a missing strength or schedule
+    const strength = Number(med.strengthAmount);
+    const times = med.times?.length || 0;
+    if (!(strength > 0) || times === 0) continue;
+
+    const countPerDose = med.doseCount > 0 ? med.doseCount : 1;
+    const totalDailyScheduled = times * strength * countPerDose;
     const identifiedKey = identifyDrugKey(`${med.name} ${med.genericName || ''}`);
     const knownDrug = identifiedKey ? KNOWN_DRUGS[identifiedKey] : null;
 
-    // Calculate total scheduled daily amount
-    const timesPerDay = med.times?.length || 1;
-    const doseAmount = med.strengthAmount || 0;
-    const countPerDose = med.doseCount || 1;
-    const totalDailyScheduled = timesPerDay * doseAmount * countPerDose;
-
     // The user's own limit is in the medication's own unit.
-    // The built-in limits are in mg and only apply to solid forms given in mg / g / mcg
-    // (no conversion is possible for ml, IU, puffs or drops without the concentration).
-    let maxLimit = med.maxDailyDose;
-    if (!maxLimit && knownDrug?.maxDailyMg && SOLID_FORMS.includes(med.form)) {
-      const toUnit = MG_FACTOR[normalizeUnit(med.strengthUnit)];
-      if (toUnit) maxLimit = knownDrug.maxDailyMg / toUnit;
+    // The built-in limits are in mg and only apply to tablets / capsules given in
+    // mg / g / mcg; no conversion is attempted for ml, IU, puffs or drops
+    // (the concentration is unknown).
+    const mgFactor = MG_FACTOR[normalizeUnit(med.strengthUnit)];
+    const solidInMg = SOLID_FORMS.includes(med.form) && mgFactor !== undefined;
+    let maxLimit = med.maxDailyDose && med.maxDailyDose > 0 ? med.maxDailyDose : undefined;
+    if (!maxLimit && knownDrug?.maxDailyMg && solidInMg) {
+      maxLimit = knownDrug.maxDailyMg / mgFactor;
     }
 
+    let flagged = false;
     if (maxLimit && totalDailyScheduled > maxLimit) {
+      flagged = true;
       const excess = totalDailyScheduled - maxLimit;
       warnings.push({
         id: `overdose-${med.id}`,
@@ -505,24 +517,82 @@ export function checkOverdose(medications: Medication[]): OverdoseWarning[] {
         maxRecommendedDose: maxLimit,
         unit: med.strengthUnit || 'ملغ',
         severity: totalDailyScheduled > maxLimit * 1.5 ? 'high' : 'moderate',
+        kind: 'overdose',
         message: `الجرعة اليومية المجدولة (${totalDailyScheduled} ${med.strengthUnit}) تتجاوز الحد القياسي الآمن الموصى به (${maxLimit} ${med.strengthUnit}) بمقدار ${excess} ${med.strengthUnit}. قد يعرضك ذلك لخطر التسمم الدوائي أو إجهاد الكبد والكلى.`,
       });
-    } else if (med.doseCount > 4) {
-      // General safety heuristic: more than 4 units per single dose is unusually high
+    } else if (countPerDose > 4) {
+      // General plausibility check: more than 4 units per intake is unusual
       warnings.push({
         id: `high-units-${med.id}`,
         medicationId: med.id,
         medicationName: med.name,
-        totalScheduledDose: med.doseCount,
+        totalScheduledDose: countPerDose,
         maxRecommendedDose: 4,
         unit: 'جرعة/قرص في المرة الواحدة',
         severity: 'moderate',
-        message: `عدد الأقراص المحددة في كل مرة (${med.doseCount}) مرتفع بشكل غير معتاد. يرجى التأكد من تعليمات الوصفة الطبية.`,
+        kind: 'units',
+        message: `عدد الأقراص المحددة في كل مرة (${countPerDose}) مرتفع بشكل غير معتاد. يرجى التأكد من تعليمات الوصفة الطبية.`,
       });
+    }
+
+    if (identifiedKey && knownDrug?.maxDailyMg && solidInMg) {
+      const entry = perIngredient.get(identifiedKey) || { mg: 0, meds: [], flagged: false };
+      entry.mg += totalDailyScheduled * mgFactor;
+      entry.meds.push(med);
+      entry.flagged = entry.flagged || flagged;
+      perIngredient.set(identifiedKey, entry);
     }
   }
 
+  // Same active ingredient in several products (e.g. Panadol + another paracetamol):
+  // the combined daily amount counts, even if each product alone is within the limit.
+  for (const [key, entry] of perIngredient) {
+    const max = KNOWN_DRUGS[key].maxDailyMg!;
+    if (entry.meds.length < 2 || entry.flagged || entry.mg <= max) continue;
+    const names = entry.meds.map(m => m.name).join('، ');
+    warnings.push({
+      id: `combined-${key}`,
+      medicationId: entry.meds[0].id,
+      medicationName: names,
+      totalScheduledDose: entry.mg,
+      maxRecommendedDose: max,
+      unit: 'ملغ',
+      severity: entry.mg > max * 1.5 ? 'high' : 'moderate',
+      kind: 'combined',
+      message: `هذه الأدوية تحتوي على نفس المادة الفعالة، ومجموعها اليومي (${entry.mg} ملغ) يتجاوز الحد القياسي (${max} ملغ): ${names}.`,
+    });
+  }
+
   return warnings;
+}
+
+/**
+ * The same active ingredient listed in more than one medication (a frequent
+ * cause of accidental double dosing). Informational: it may be intended.
+ */
+export function checkDuplicates(medications: Medication[]): OverdoseWarning[] {
+  const groups = new Map<string, Medication[]>();
+  for (const med of medications) {
+    const key = identifyDrugKey(`${med.name} ${med.genericName || ''}`) || `name:${med.name.trim().toLowerCase()}`;
+    groups.set(key, [...(groups.get(key) || []), med]);
+  }
+  const out: OverdoseWarning[] = [];
+  for (const [key, meds] of groups) {
+    if (meds.length < 2) continue;
+    const names = meds.map(m => m.name).join('، ');
+    out.push({
+      id: `duplicate-${key}`,
+      medicationId: meds[0].id,
+      medicationName: names,
+      totalScheduledDose: meds.length,
+      maxRecommendedDose: 1,
+      unit: '',
+      severity: 'low',
+      kind: 'duplicate',
+      message: `نفس المادة الفعالة مسجّلة في أكثر من دواء: ${names}. تأكد أن هذا مقصود وليس تكراراً.`,
+    });
+  }
+  return out;
 }
 
 /**

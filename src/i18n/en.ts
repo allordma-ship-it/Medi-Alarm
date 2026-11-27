@@ -2,6 +2,13 @@
 // Keys are the exact Arabic texts with whitespace collapsed.
 
 export const EN_STRINGS: Record<string, string> = {
+  "مادة فعالة مكررة": "Duplicate active ingredient",
+  "مجموع نفس المادة الفعالة مرتفع": "Combined amount of the same ingredient too high",
+  "عدد أقراص غير معتاد": "Unusual number of tablets",
+  "تحذير جرعة يومية مفرطة أو مرتفعة": "Excessive or high daily dose warning",
+  "تحقق": "Check",
+  "الحد المستخدم هو الحد العام للبالغين من نشرة الدواء، وقد يكون حدك الشخصي أقل (الكلى، الكبد، العمر، الوزن).": "The limit used is the general adult maximum from the product information; your personal limit may be lower (kidneys, liver, age, weight).",
+  "اقتراحات مولَّدة بالذكاء الاصطناعي، غير موثّقة طبياً وقد تكون خاطئة. لا تُلغي التنبيهات المؤكدة أعلاه، ولا تغني عن الطبيب أو الصيدلي.": "AI-generated suggestions, not medically validated and possibly wrong. They never override the confirmed warnings above and do not replace your doctor or pharmacist.",
   "انتهت صلاحية تسجيل الدخول إلى Google. سجّل الدخول من جديد.": "Your Google sign-in has expired. Please sign in again.",
   "أدخل كلمة مرور للنسخة الاحتياطية (6 أحرف على الأقل).": "Enter a backup password (at least 6 characters).",
   "هذه النسخة مشفّرة: أدخل كلمة مرورها أولاً.": "This backup is encrypted: enter its password first.",
@@ -613,6 +620,8 @@ export const EN_STRINGS: Record<string, string> = {
 
 /** Patterns with placeholders {0}, {1}… for texts built from variables. */
 export const EN_PATTERNS: Array<[string, string]> = [
+  ["هذه الأدوية تحتوي على نفس المادة الفعالة، ومجموعها اليومي ({0} ملغ) يتجاوز الحد القياسي ({1} ملغ): {2}.", "These medications contain the same active ingredient; their combined daily amount ({0} mg) exceeds the standard limit ({1} mg): {2}."],
+  ["نفس المادة الفعالة مسجّلة في أكثر من دواء: {0}. تأكد أن هذا مقصود وليس تكراراً.", "The same active ingredient is listed in more than one medication: {0}. Make sure this is intended and not a duplicate."],
   ["الدواء يقارب على النفاد: {0}", "Running low: {0}"],
   ["يكفي تقريباً {0} يوم. اطلب عبوة جديدة من الصيدلية.", "About {0} day(s) left. Order a new pack from the pharmacy."],
   ["أُخذت اليوم: {0}", "taken today: {0}"],

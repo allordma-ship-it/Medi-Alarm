@@ -23,7 +23,7 @@ import { initNativeNotifications, syncNativeReminders, scheduleNativeSnooze, can
 import { soundService } from './services/sound';
 import { applyTheme } from './services/theme';
 import { toLocalDateStr, isScheduledOn } from './utils/date';
-import { checkInteractions, checkOverdose } from './services/drugInteractions';
+import { checkInteractions, checkOverdose, checkDuplicates } from './services/drugInteractions';
 import { TopHeader } from './components/TopHeader';
 import { BottomNav, type MainTab } from './components/BottomNav';
 import { TodaySchedule } from './components/TodaySchedule';
@@ -399,7 +399,7 @@ export default function App() {
   // Safety alerts count
   const safetyAlertsCount = useMemo(() => {
     const interactions = checkInteractions(medications);
-    const overdoses = checkOverdose(medications);
+    const overdoses = [...checkOverdose(medications), ...checkDuplicates(medications)];
     return interactions.length + overdoses.length;
   }, [medications]);
 

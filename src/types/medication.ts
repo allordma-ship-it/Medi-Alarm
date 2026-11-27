@@ -81,6 +81,10 @@ export interface OverdoseWarning {
   unit: string;
   severity: WarningSeverity;
   message: string;
+  /** overdose: one medication above its limit; combined: the same active ingredient
+   * from several products together above the limit; duplicate: same ingredient
+   * listed twice; units: unusually many tablets per intake */
+  kind?: 'overdose' | 'combined' | 'duplicate' | 'units';
 }
 
 export interface DriveBackupPayload {

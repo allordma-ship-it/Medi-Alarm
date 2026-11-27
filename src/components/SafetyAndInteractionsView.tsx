@@ -17,6 +17,7 @@ import type { Medication } from '../types/medication';
 import { 
   checkInteractions, 
   checkOverdose, 
+  checkDuplicates,
   testPairInteraction, 
   KNOWN_DRUGS 
 } from '../services/drugInteractions';
@@ -42,7 +43,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
 
   // Active checks on current medications
   const activeInteractions = useMemo(() => checkInteractions(medications), [medications]);
-  const activeOverdoseWarnings = useMemo(() => checkOverdose(medications), [medications]);
+  const activeOverdoseWarnings = useMemo(() => [...checkOverdose(medications), ...checkDuplicates(medications)], [medications]);
 
   const totalWarningsCount = activeInteractions.length + activeOverdoseWarnings.length;
 
@@ -148,10 +149,19 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
                   <div className="p-2 bg-amber-500/20 dark:bg-amber-900/50 rounded-xl text-amber-800 dark:text-amber-300">
                     <Warning3D className="w-7 h-7" />
                   </div>
-                  <span>تحذير جرعة يومية مفرطة أو مرتفعة: {od.medicationName}</span>
+                  <span>
+                    {od.kind === 'duplicate'
+                      ? 'مادة فعالة مكررة'
+                      : od.kind === 'combined'
+                      ? 'مجموع نفس المادة الفعالة مرتفع'
+                      : od.kind === 'units'
+                      ? 'عدد أقراص غير معتاد'
+                      : 'تحذير جرعة يومية مفرطة أو مرتفعة'}
+                    : {od.medicationName}
+                  </span>
                 </div>
                 <span className="px-3 py-1 rounded-full text-xs font-bold bg-amber-200/80 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700">
-                  تنبيه جرعة زائدة
+                  {od.kind === 'duplicate' ? 'تحقق' : 'تنبيه جرعة زائدة'}
                 </span>
               </div>
 
@@ -161,6 +171,8 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
 
               <div className="p-3 bg-white/80 dark:bg-slate-900/80 rounded-2xl border border-amber-200 dark:border-amber-800/60 text-xs text-amber-800 dark:text-amber-300">
                 <strong>التوجيه الطبي الموصى به:</strong> راجع الطبيب المعالج أو الصيدلي فوراً للتأكد من ملاءمة هذا التركيز لحالتك ووزنك، وتجنب مضاعفة الجرعات إذا نسيت موعداً سابقاً.
+                <br />
+                <span className="opacity-80">الحد المستخدم هو الحد العام للبالغين من نشرة الدواء، وقد يكون حدك الشخصي أقل (الكلى، الكبد، العمر، الوزن).</span>
               </div>
             </div>
           ))}
@@ -363,6 +375,11 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
               تقرير الاستشارة السريرية الذكي (Gemini AI)
             </h3>
           </div>
+
+          {/* AI text never replaces the rule-based warnings above */}
+          <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/10 rounded-xl px-3 py-2">
+            اقتراحات مولَّدة بالذكاء الاصطناعي، غير موثّقة طبياً وقد تكون خاطئة. لا تُلغي التنبيهات المؤكدة أعلاه، ولا تغني عن الطبيب أو الصيدلي.
+          </p>
 
           <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed bg-indigo-50/50 dark:bg-indigo-950/40 p-4 rounded-2xl border border-indigo-100 dark:border-indigo-900/50">
             {aiReport.summary}
