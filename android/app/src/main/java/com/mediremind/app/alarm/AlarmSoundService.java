@@ -6,6 +6,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.net.Uri;
@@ -20,9 +21,12 @@ import android.os.Vibrator;
 import org.json.JSONObject;
 
 /**
- * Plays the dose alarm itself (instead of the notification sound), so the
- * app can use its own volume: the alarm stream is set to the chosen level
- * while ringing and the phone's level is restored afterwards.
+ * Plays the dose alarm itself (instead of the notification sound), so the app
+ * can use its own volume. The app volume is applied to its own MediaPlayer
+ * only; the phone's alarm volume is the ceiling and is not changed (single
+ * audibility exception and its crash-safe undo: AlarmVolumeSession).
+ * Transient audio focus pauses other apps' audio while ringing; they resume
+ * afterwards.
  */
 public class AlarmSoundService extends Service {
 
@@ -32,8 +36,13 @@ public class AlarmSoundService extends Service {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private MediaPlayer player;
     private Vibrator vibrator;
-    private int savedVolume = -1;
+    private AlarmVolumeSession volumeSession;
     private PowerManager.WakeLock wakeLock;
+    private AudioManager audioManager;
+    private AudioFocusRequest focusRequest;
+    private boolean focusHeld;
+    private boolean pausedForFocus;
+    private final AudioManager.OnAudioFocusChangeListener focusListener = this::onFocusChange;
 
     /** Starts ringing for an alarm. Returns false if Android refused the service. */
     static boolean start(Context ctx, int alarmId) {
@@ -48,19 +57,23 @@ public class AlarmSoundService extends Service {
         }
     }
 
-    /** Puts the alarm volume back if a ringing alarm raised it (also after a crash / reboot). */
-    static void restoreVolumeIfPending(Context ctx) {
-        int level = AlarmStore.getVolumeToRestore(ctx);
-        if (level < 0) return;
-        AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
-        if (am != null) {
-            try {
+    static AlarmVolumeSession volumeSession(Context ctx) {
+        final AudioManager am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+        AlarmVolumeSession.Stream stream = new AlarmVolumeSession.Stream() {
+            public int get() { return am != null ? am.getStreamVolume(AudioManager.STREAM_ALARM) : 0; }
+            public int max() { return am != null ? am.getStreamMaxVolume(AudioManager.STREAM_ALARM) : 0; }
+            public void set(int level) {
+                if (am == null) throw new SecurityException("no audio service");
                 am.setStreamVolume(AudioManager.STREAM_ALARM, level, 0);
-            } catch (SecurityException ignored) {
-                // Do Not Disturb: leave as is
             }
-        }
-        AlarmStore.setVolumeToRestore(ctx, -1);
+        };
+        return new AlarmVolumeSession(stream, AlarmStore.volumeLedger(ctx));
+    }
+
+    /** Undoes a volume change left by a killed process (boot, app start, next alarm). */
+    static void restoreVolumeIfPending(Context ctx) {
+        if (ringingAlarmId() != 0) return; // the ringing alarm undoes its own change
+        volumeSession(ctx).recover();
     }
 
     /** Id of the alarm that is ringing right now (0 = none). */
@@ -99,8 +112,7 @@ public class AlarmSoundService extends Service {
             return START_NOT_STICKY;
         }
 
-        if (running == null || ringingId == 0) restoreVolumeIfPending(this); // left over from a killed process
-        stopSound(); // a new alarm replaces one that is still ringing
+        stopSound(); // a new alarm replaces one that is still ringing (and undoes its volume change)
         ringingId = id;
         startSound();
         int seconds = AlarmStore.getSettings(this).optInt("ringSeconds", 15);
@@ -120,27 +132,10 @@ public class AlarmSoundService extends Service {
         int seconds = s.optInt("ringSeconds", 15);
         int volume = s.optInt("volume", -1); // -1 = keep the phone's alarm volume
 
-        // App volume first (AlarmMath.planVolume): a level at or below the phone's
-        // alarm volume only turns down our own player; only a HIGHER level raises
-        // the alarm stream, and the previous level is saved so it can be restored
-        // even if the process is killed while ringing.
-        float gain = 1f;
-        AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-        if (am != null) {
-            int current = am.getStreamVolume(AudioManager.STREAM_ALARM);
-            AlarmMath.VolumePlan plan = AlarmMath.planVolume(current, am.getStreamMaxVolume(AudioManager.STREAM_ALARM), volume);
-            gain = plan.playerGain;
-            if (plan.streamLevel >= 0 && plan.streamLevel != current) {
-                try {
-                    AlarmStore.setVolumeToRestore(this, current);
-                    am.setStreamVolume(AudioManager.STREAM_ALARM, plan.streamLevel, 0);
-                    savedVolume = current;
-                } catch (SecurityException e) {
-                    AlarmStore.setVolumeToRestore(this, -1); // e.g. Do Not Disturb: keep the current level
-                    savedVolume = -1;
-                }
-            }
-        }
+        // App-level volume: gain of our own player; also undoes a leftover change
+        volumeSession = volumeSession(this);
+        float gain = volumeSession.begin(volume);
+        audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
 
         int res = getResources().getIdentifier("mr_" + tone + "_" + seconds, "raw", getPackageName());
         if (res != 0) {
@@ -154,12 +149,19 @@ public class AlarmSoundService extends Service {
                 player.setVolume(gain, gain);
                 player.setOnErrorListener((mp, what, extra) -> {
                     releasePlayer();
+                    abandonFocus();
                     return true;
                 });
+                player.setOnCompletionListener(mp -> abandonFocus()); // tone ended: others may resume
                 player.prepare();
-                player.start();
+                if (AlarmFocusPolicy.onRequest(requestFocus()) == AlarmFocusPolicy.Action.PLAY) {
+                    player.start();
+                } else {
+                    pausedForFocus = true; // e.g. during a call: starts when the focus is granted
+                }
             } catch (Exception e) {
                 releasePlayer();
+                abandonFocus();
             }
         }
 
@@ -186,13 +188,71 @@ public class AlarmSoundService extends Service {
             vibrator.cancel();
             vibrator = null;
         }
-        if (savedVolume >= 0) {
-            restoreVolumeIfPending(this);
-            savedVolume = -1;
+        abandonFocus();
+        if (volumeSession != null) {
+            volumeSession.end();
+            volumeSession = null;
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private int requestFocus() {
+        if (audioManager == null) return AlarmFocusPolicy.REQUEST_FAILED;
+        int result;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            focusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build())
+                .setAcceptsDelayedFocusGain(true)
+                .setOnAudioFocusChangeListener(focusListener, handler)
+                .build();
+            result = audioManager.requestAudioFocus(focusRequest);
+        } else {
+            result = audioManager.requestAudioFocus(focusListener, AudioManager.STREAM_ALARM,
+                AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
+        }
+        focusHeld = result != AlarmFocusPolicy.REQUEST_FAILED;
+        return result;
+    }
+
+    @SuppressWarnings("deprecation")
+    private void abandonFocus() {
+        if (!focusHeld || audioManager == null) return;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && focusRequest != null) {
+            audioManager.abandonAudioFocusRequest(focusRequest);
+        } else {
+            audioManager.abandonAudioFocus(focusListener);
+        }
+        focusHeld = false;
+        focusRequest = null;
+    }
+
+    private void onFocusChange(int change) {
+        if (player == null) return;
+        boolean playing;
+        try {
+            playing = player.isPlaying();
+        } catch (IllegalStateException e) {
+            return;
+        }
+        switch (AlarmFocusPolicy.onFocusChange(change, playing)) {
+            case PAUSE:
+                try { player.pause(); pausedForFocus = true; } catch (IllegalStateException ignored) { }
+                break;
+            case PLAY:
+                if (pausedForFocus) {
+                    try { player.start(); pausedForFocus = false; } catch (IllegalStateException ignored) { }
+                }
+                break;
+            default:
+                break;
         }
     }
 
     private void releasePlayer() {
+        pausedForFocus = false;
         if (player != null) {
             try {
                 player.stop();
@@ -221,7 +281,15 @@ public class AlarmSoundService extends Service {
     }
 
     @Override
+    public void onTimeout(int startId, int fgsType) {
+        // Android 15+ foreground-service time limit: stop cleanly (sound, focus, volume)
+        finish(false);
+    }
+
+    @Override
     public void onDestroy() {
+        handler.removeCallbacksAndMessages(null);
+        ringingId = 0;
         stopSound();
         if (running == this) running = null;
         super.onDestroy();

@@ -38,6 +38,8 @@ public class DoseAlarmPlugin extends Plugin {
     @Override
     public void load() {
         instance = new WeakReference<>(this);
+        // App opened after a crash while ringing: put a temporarily raised alarm volume back
+        AlarmSoundService.restoreVolumeIfPending(getContext());
     }
 
     /** Called when a lock-screen button recorded something while the app is running. */

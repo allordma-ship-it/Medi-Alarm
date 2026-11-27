@@ -8,7 +8,7 @@ Legend: **Auto** = runs in CI on every push · **Manual** = must be done on a ph
 |---|---|---|
 | Types + lint | `tsc --noEmit`, oxlint (hooks rules = error) | `npm run lint` |
 | Web unit tests | 59 tests: dates, schedules, safety engine (limits, combined doses, duplicates, PRN), backup encryption, Drive auth expiry, server input validation | `npm test` (Vitest) |
-| Native unit tests | 10 tests: local time → epoch across time zones, DST spring/fall, midnight, malformed input; alarm volume plans | `./gradlew testDebugUnitTest` (`AlarmMathTest`) |
+| Native unit tests | 23 tests (`AlarmMathTest`, `AlarmAudioTest`): volume isolation, crash recovery, repeated alarms, audio focus; local time → epoch across time zones, DST spring/fall, midnight, malformed input; alarm volume plans | `./gradlew testDebugUnitTest` (`AlarmMathTest`) |
 | Dependencies | No high/critical vulnerabilities in production deps | `npm audit --omit=dev --audit-level=high` |
 | Secrets | No key/env files, private keys or tokens committed; no Gemini key in `dist` | `scripts/check-secrets.sh` |
 | Manifest | Only `MainActivity` exported, permission allowlist, `allowBackup=false`, data-extraction rules, no external FileProvider paths | `scripts/check-manifest.mjs` |
@@ -26,7 +26,9 @@ Test on at least one Samsung (One UI) and one Pixel/AOSP-like phone, Android 13+
 | D4 | Doze | `adb shell dumpsys deviceidle force-idle`, wait | Alarm rings on time (setAlarmClock) |
 | D5 | Time zone | Change zone in settings after scheduling | Alarm rings at the same local wall-clock time |
 | D6 | Manual time change | Move clock forward past a dose | Missed alarm is not duplicated; next one is correct |
-| D7 | Volume restore | Phone alarm volume 2/15, app volume 80 % | Alarm loud; afterwards system alarm volume back to 2 |
+| D7 | Volume isolation | Phone alarm volume 8/15, app 50 %; play music, then alarm | Alarm at half of the phone level; system alarm volume stays 8 before/during/after; music pauses and resumes |
+| D7b | Call during alarm | Receive a call while ringing | Alarm sound pauses (vibration continues), resumes after the call within ring time |
+| D7c | Killed while ringing | Muted alarm stream (if device allows 0), app 50 %, `adb shell am force-stop` while ringing, reopen app | Alarm volume back to 0 |
 | D8 | Exact alarms off | Revoke "Alarms & reminders" | Reliability card shows the problem and "إصلاح" opens settings |
 | D9 | Battery restricted (Samsung) | Put app in "Deep sleeping apps" | Card warns; after fixing, D1 passes |
 | D10 | Notifications denied | Deny permission | Card warns; fix button opens settings |

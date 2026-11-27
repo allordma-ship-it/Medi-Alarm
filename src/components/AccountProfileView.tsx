@@ -424,7 +424,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
                 <option value={75}>مرتفع (75%)</option>
                 <option value={100}>أعلى صوت (100%)</option>
               </select>
-              <p className="text-[11px] text-muted mt-1">يُطبّق على صوت تنبيه التطبيق فقط، ويعود صوت الهاتف كما كان بعد انتهاء الرنين.</p>
+              <p className="text-[11px] text-muted mt-1">نسبة من صوت المنبه في الهاتف، لتنبيه التطبيق فقط — لا يغيّر التطبيق صوت الهاتف. لصوت أعلى ارفع صوت المنبه في الهاتف.</p>
             </div>
           </div>
         </div>

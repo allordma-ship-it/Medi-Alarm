@@ -151,7 +151,7 @@ export const EN_STRINGS: Record<string, string> = {
   "متوسط (50%)": "Medium (50%)",
   "مرتفع (75%)": "High (75%)",
   "أعلى صوت (100%)": "Maximum (100%)",
-  "يُطبّق على صوت تنبيه التطبيق فقط، ويعود صوت الهاتف كما كان بعد انتهاء الرنين.": "Applies to this app's alarm only; the phone's volume is restored after ringing.",
+  "نسبة من صوت المنبه في الهاتف، لتنبيه التطبيق فقط — لا يغيّر التطبيق صوت الهاتف. لصوت أعلى ارفع صوت المنبه في الهاتف.": "Share of the phone's alarm volume, for this app's alarm only — the app does not change the phone's volume. For a louder alarm, raise the phone's alarm volume.",
   "منبه الأدوية": "Medication Alarm",
   "شعار منبه الأدوية": "Medication Alarm logo",
   "نسخة احتياطية لبيانات تطبيق منبه الأدوية": "Medication Alarm backup",

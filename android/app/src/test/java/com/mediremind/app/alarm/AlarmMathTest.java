@@ -69,17 +69,16 @@ public class AlarmMathTest {
     }
 
     @Test
-    public void lowerLevelUsesOnlyThePlayer() {
-        // phone alarm at 6/7, app wants 50 % (= 4/7): system volume untouched
+    public void chosenLevelIsAShareOfThePhoneVolume() {
         AlarmMath.VolumePlan p = AlarmMath.planVolume(6, 7, 50);
         assertEquals(-1, p.streamLevel);
-        assertEquals(4f / 6f, p.playerGain, 0.001f);
+        assertEquals(0.5f, p.playerGain, 0.001f);
     }
 
     @Test
-    public void higherLevelRaisesTheStreamOnlyAsFarAsNeeded() {
+    public void higherLevelDoesNotRaiseTheStream() {
         AlarmMath.VolumePlan p = AlarmMath.planVolume(2, 7, 100);
-        assertEquals(7, p.streamLevel);
+        assertEquals(-1, p.streamLevel);
         assertEquals(1f, p.playerGain, 0.001f);
     }
 
@@ -91,9 +90,7 @@ public class AlarmMathTest {
     }
 
     @Test
-    public void sameLevelChangesNothing() {
-        AlarmMath.VolumePlan p = AlarmMath.planVolume(4, 7, 50);
-        assertEquals(-1, p.streamLevel);
-        assertEquals(1f, p.playerGain, 0.001f);
+    public void gainHasAnAudibleFloor() {
+        assertEquals(0.05f, AlarmMath.planVolume(5, 7, 1).playerGain, 0.001f);
     }
 }

@@ -47,24 +47,23 @@ final class AlarmMath {
     }
 
     /**
-     * App volume first: when the chosen level is at or below the phone's current
-     * alarm volume, only the app's player is turned down and the system volume is
-     * not touched. Only a level ABOVE the current alarm volume needs the alarm
-     * stream raised (restored after ringing).
+     * The phone's alarm volume is the ceiling; the app only scales its own player
+     * below it (percent of the phone's current alarm volume). The system volume
+     * is never raised or lowered for a normal alarm.
+     *
+     * Single exception, for audibility: the alarm stream is fully muted (level 0,
+     * only possible on some devices / Android < 9) and the user explicitly chose
+     * a level in the app. Then the stream is raised for this alarm only and put
+     * back afterwards (see AlarmVolumeSession).
      *
      * @param percent chosen volume 1..100, or -1 = phone's alarm volume as is
      */
     static VolumePlan planVolume(int currentLevel, int maxLevel, int percent) {
         if (percent < 0 || maxLevel <= 0) return new VolumePlan(-1, 1f);
-        int desired = Math.max(1, Math.round(maxLevel * Math.min(100, percent) / 100f));
+        float fraction = Math.min(100, percent) / 100f;
         if (currentLevel <= 0) {
-            // Alarm stream muted by the user: raise it only as far as chosen
-            return new VolumePlan(desired, 1f);
+            return new VolumePlan(Math.max(1, Math.round(maxLevel * fraction)), 1f);
         }
-        if (desired <= currentLevel) {
-            float gain = (float) desired / currentLevel;
-            return new VolumePlan(-1, Math.max(0.05f, Math.min(1f, gain)));
-        }
-        return new VolumePlan(desired, 1f);
+        return new VolumePlan(-1, Math.max(0.05f, fraction));
     }
 }

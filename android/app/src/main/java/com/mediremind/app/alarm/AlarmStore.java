@@ -24,6 +24,7 @@ final class AlarmStore {
     private static final String KEY_DONE = "done";
     private static final String KEY_MODE = "scheduleMode";
     private static final String KEY_RESTORE_VOLUME = "restoreAlarmVolume";
+    private static final String KEY_RAISED_VOLUME = "raisedAlarmVolume";
 
     private AlarmStore() {}
 
@@ -88,14 +89,20 @@ final class AlarmStore {
         return prefs(ctx).getString(KEY_MODE, "none");
     }
 
-    // ---- alarm volume to restore if the app was killed while ringing (-1 = nothing)
+    // ---- temporary alarm-volume change, persisted so it can be undone after a crash
 
-    static void setVolumeToRestore(Context ctx, int level) {
-        prefs(ctx).edit().putInt(KEY_RESTORE_VOLUME, level).commit();
-    }
-
-    static int getVolumeToRestore(Context ctx) {
-        return prefs(ctx).getInt(KEY_RESTORE_VOLUME, -1);
+    /** Ledger for AlarmVolumeSession (commit(): written before the volume changes). */
+    static AlarmVolumeSession.Ledger volumeLedger(final Context ctx) {
+        return new AlarmVolumeSession.Ledger() {
+            public int restoreLevel() { return prefs(ctx).getInt(KEY_RESTORE_VOLUME, -1); }
+            public int raisedLevel() { return prefs(ctx).getInt(KEY_RAISED_VOLUME, -1); }
+            public void save(int restore, int raised) {
+                prefs(ctx).edit().putInt(KEY_RESTORE_VOLUME, restore).putInt(KEY_RAISED_VOLUME, raised).commit();
+            }
+            public void clear() {
+                prefs(ctx).edit().remove(KEY_RESTORE_VOLUME).remove(KEY_RAISED_VOLUME).commit();
+            }
+        };
     }
 
     // ---- handled doses: "date|time|medicationId" ----
