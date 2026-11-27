@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import type { Medication, DoseLog, UserProfile } from './types/medication';
 import { 
@@ -27,11 +27,11 @@ import { checkInteractions, checkOverdose, checkDuplicates } from './services/dr
 import { TopHeader } from './components/TopHeader';
 import { BottomNav, type MainTab } from './components/BottomNav';
 import { TodaySchedule } from './components/TodaySchedule';
-import { HistoryTracker } from './components/HistoryTracker';
-import { SafetyAndInteractionsView } from './components/SafetyAndInteractionsView';
-import { MedicationList } from './components/MedicationList';
-import { AddEditMedicationPage } from './components/AddEditMedicationPage';
-import { AccountProfileView } from './components/AccountProfileView';
+const HistoryTracker = lazy(() => import('./components/HistoryTracker').then(m => ({ default: m.HistoryTracker })));
+const SafetyAndInteractionsView = lazy(() => import('./components/SafetyAndInteractionsView').then(m => ({ default: m.SafetyAndInteractionsView })));
+const MedicationList = lazy(() => import('./components/MedicationList').then(m => ({ default: m.MedicationList })));
+const AddEditMedicationPage = lazy(() => import('./components/AddEditMedicationPage').then(m => ({ default: m.AddEditMedicationPage })));
+const AccountProfileView = lazy(() => import('./components/AccountProfileView').then(m => ({ default: m.AccountProfileView })));
 import { GoogleDriveModal } from './components/GoogleDriveModal';
 import { ConfirmModal } from './components/ConfirmModal';
 import { ImagePreviewModal } from './components/ImagePreviewModal';
@@ -666,6 +666,8 @@ export default function App() {
 
       {/* Main Content Area: Protected by pb-safe-content against Android system button collision */}
       <main className={`flex-1 w-full mx-auto pb-safe-content ${hasOwnTopHeader ? '' : 'pt-safe-top '}${activeTab === 'today' && !isMedicationPageOpen ? '' : 'max-w-7xl px-4 sm:px-6 lg:px-8 py-3 sm:py-5'}`}>
+        {/* Secondary screens load on first use (smaller start-up bundle) */}
+        <Suspense fallback={<div className="py-16 flex justify-center" aria-busy="true"><div className="w-8 h-8 rounded-full border-4 border-teal-200 border-t-teal-600 animate-spin" /></div>}>
         {/* Full-Page Add/Edit Medication View */}
         {isMedicationPageOpen ? (
           <AddEditMedicationPage
@@ -735,6 +737,7 @@ export default function App() {
             )}
           </>
         )}
+        </Suspense>
       </main>
 
       {/* Fixed Bottom Navigation Bar with 'حسابي' */}
