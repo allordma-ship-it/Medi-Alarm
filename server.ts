@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import { analyzeMedicationSafety } from './server/geminiSafety';
+import { validateSafetyRequest } from './server/validate';
 
 const PORT = Number(process.env.PORT) || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
@@ -10,7 +11,7 @@ async function start() {
   const app = express();
   // Behind Cloud Run / a proxy: use the real client IP for rate limiting
   app.set('trust proxy', 1);
-  app.use(express.json({ limit: '1mb' }));
+  app.use(express.json({ limit: '64kb' }));
 
   // Allow the Android app (Capacitor WebView origin) to call the API
   const NATIVE_ORIGINS = ['https://localhost', 'http://localhost', 'capacitor://localhost'];
@@ -43,23 +44,21 @@ async function start() {
     if (rateLimited(req.ip || 'unknown')) {
       return res.status(429).json({ error: 'تم تجاوز عدد طلبات الفحص الذكي المسموح بها. حاول لاحقاً.' });
     }
+    const checked = validateSafetyRequest(req.body);
+    if (!checked.ok) {
+      return res.status(400).json({ error: checked.error });
+    }
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       return res.status(503).json({ error: 'مفتاح الذكاء الاصطناعي غير مهيأ على الخادم.' });
     }
-    const medications = req.body?.medications;
-    if (!Array.isArray(medications) || medications.length === 0) {
-      return res.status(400).json({ error: 'لم يتم إدخال أدوية بعد.' });
-    }
-    if (medications.length > 50) {
-      return res.status(400).json({ error: 'عدد الأدوية كبير جداً للتحليل.' });
-    }
     try {
       const language = req.body?.language === 'en' ? 'en' : 'ar';
-      const report = await analyzeMedicationSafety(medications, apiKey, language);
+      const report = await analyzeMedicationSafety(checked.medications, apiKey, language);
       res.json(report);
     } catch (err) {
-      console.error('AI safety analysis failed:', err);
+      // no request data in the log (health data)
+      console.error('AI safety analysis failed:', (err as Error)?.message);
       res.status(502).json({ error: 'تعذر تشغيل الفحص الذكي حالياً.' });
     }
   });
