@@ -24,8 +24,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Type check
+      - name: Lint and type check
         run: npm run lint
+
+      - name: Dependency audit (production)
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Manifest security check
+        run: node scripts/check-manifest.mjs
 
       - name: Unit tests
         run: npm test
@@ -35,6 +41,9 @@ jobs:
           # Optional: set repository variable API_BASE_URL to the deployed server for the AI check
           VITE_API_BASE_URL: ${{ vars.API_BASE_URL }}
         run: npx vite build
+
+      - name: Secret scan (repository and web bundle)
+        run: bash scripts/check-secrets.sh
 
       - name: Sync Capacitor
         run: npx cap sync android
@@ -51,6 +60,10 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: |
           if [ -z "$KEYSTORE_BASE64" ]; then
+            if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+              echo "::error::Release builds on main need the ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD secrets"
+              exit 1
+            fi
             echo "::warning::ANDROID_KEYSTORE_BASE64 secret is not set: building with a temporary debug key (updates will need a reinstall)"
             exit 0
           fi
@@ -91,13 +104,25 @@ jobs:
           if [ -n "$ANDROID_KEYSTORE_PATH" ]; then
             ./gradlew assembleRelease --no-daemon
             cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/medication-alarm.apk"
+            echo "APK_KIND=release" >> "$GITHUB_ENV"
           else
             ./gradlew assembleDebug --no-daemon
             cp app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/medication-alarm.apk"
+            echo "APK_KIND=debug" >> "$GITHUB_ENV"
+          fi
+
+      - name: Verify APK signature
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --verbose --print-certs "$RUNNER_TEMP/medication-alarm.apk" | grep -E "Verified|Signer #1 certificate (DN|SHA-1)"
+          if [ "$APK_KIND" = "release" ]; then
+            "$APKSIGNER" verify --print-certs "$RUNNER_TEMP/medication-alarm.apk" \
+              | grep -qi "SHA-1 digest: d710f705fab83ac1f9e6d2eca93c79ec4f6e4d62" \
+              || { echo "::error::Release APK is not signed with the expected key"; exit 1; }
           fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: medication-alarm-apk
+          name: medication-alarm-${{ env.APK_KIND }}-${{ github.run_number }}
           path: ${{ runner.temp }}/medication-alarm.apk

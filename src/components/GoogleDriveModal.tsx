@@ -55,6 +55,15 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
     setStatusMessage({ type: 'error', text: err?.message || fallback });
   };
 
+  const checkDriveFile = async () => {
+    try {
+      const file = await findBackupFile();
+      setCloudFileInfo(file);
+    } catch (e) {
+      console.warn('Could not check drive file', e);
+    }
+  };
+
   useEffect(() => {
     const unsubscribe = initAuth(
       (currentUser, currentToken) => {
@@ -71,14 +80,6 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
     return () => unsubscribe();
   }, []);
 
-  const checkDriveFile = async () => {
-    try {
-      const file = await findBackupFile();
-      setCloudFileInfo(file);
-    } catch (e) {
-      console.warn('Could not check drive file', e);
-    }
-  };
 
   if (!isOpen) return null;
 
