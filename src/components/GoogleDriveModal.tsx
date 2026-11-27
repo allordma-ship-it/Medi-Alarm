@@ -13,7 +13,8 @@ import {
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import { googleSignIn, logout, getAccessToken, initAuth } from '../services/auth';
-import { saveBackupToDrive, downloadBackupFromDrive, findBackupFile, type DriveFileInfo } from '../services/googleDrive';
+import { saveBackupToDrive, downloadBackupFromDrive, findBackupFile, setSessionBackupPassword, getSessionBackupPassword, AUTH_EXPIRED, type DriveFileInfo } from '../services/googleDrive';
+import { buildBackupText, isEncryptedBackup, parseBackupText } from '../services/backupFile';
 import type { Medication, DoseLog, DriveBackupPayload } from '../types/medication';
 import { ConfirmModal } from './ConfirmModal';
 import { uiLocale } from '../i18n';
@@ -41,6 +42,18 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
   const [cloudFileInfo, setCloudFileInfo] = useState<DriveFileInfo | null>(null);
   const [showRestoreConfirm, setShowRestoreConfirm] = useState(false);
   const [pendingRestorePayload, setPendingRestorePayload] = useState<DriveBackupPayload | null>(null);
+  // Drive backups are always encrypted with this password (kept in memory for the session)
+  const [backupPassword, setBackupPassword] = useState(getSessionBackupPassword());
+  const passwordOk = backupPassword.length >= 6;
+
+  const handleDriveError = (err: any, fallback: string) => {
+    if (err?.message === AUTH_EXPIRED) {
+      setToken(null);
+      setStatusMessage({ type: 'error', text: 'انتهت صلاحية تسجيل الدخول إلى Google. سجّل الدخول من جديد.' });
+      return;
+    }
+    setStatusMessage({ type: 'error', text: err?.message || fallback });
+  };
 
   useEffect(() => {
     const unsubscribe = initAuth(
@@ -121,16 +134,13 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
     setIsDriveBusy(true);
     setStatusMessage(null);
     try {
-      const payload: DriveBackupPayload = {
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        app: 'MediRemind - Smart Medication Reminder',
-        userEmail: user.email || undefined,
-        medications,
-        doseLogs,
-      };
-
-      const file = await saveBackupToDrive(payload);
+      if (!passwordOk) {
+        setStatusMessage({ type: 'error', text: 'أدخل كلمة مرور للنسخة الاحتياطية (6 أحرف على الأقل).' });
+        return;
+      }
+      // Encrypted on this device (AES-256-GCM) before upload
+      const file = await saveBackupToDrive(await buildBackupText(medications, doseLogs, backupPassword));
+      setSessionBackupPassword(backupPassword);
       setCloudFileInfo(file);
       setStatusMessage({
         type: 'success',
@@ -138,7 +148,7 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
       });
     } catch (err: any) {
       console.error(err);
-      setStatusMessage({ type: 'error', text: err.message || 'تعذر حفظ البيانات على Google Drive.' });
+      handleDriveError(err, 'تعذر حفظ البيانات على Google Drive.');
     } finally {
       setIsDriveBusy(false);
     }
@@ -153,11 +163,23 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
     setIsDriveBusy(true);
     setStatusMessage(null);
     try {
-      const payload = await downloadBackupFromDrive(cloudFileInfo.id);
+      const text = await downloadBackupFromDrive(cloudFileInfo.id);
+      if (isEncryptedBackup(text) && !backupPassword) {
+        setStatusMessage({ type: 'error', text: 'هذه النسخة مشفّرة: أدخل كلمة مرورها أولاً.' });
+        return;
+      }
+      const payload = await parseBackupText(text, backupPassword || undefined);
       setPendingRestorePayload(payload);
       setShowRestoreConfirm(true);
+      if (isEncryptedBackup(text)) setSessionBackupPassword(backupPassword);
     } catch (err: any) {
-      setStatusMessage({ type: 'error', text: err.message || 'تعذر قراءة النسخة الاحتياطية من Google Drive.' });
+      if (err?.message === 'WRONG_PASSWORD') {
+        setStatusMessage({ type: 'error', text: 'كلمة المرور غير صحيحة أو الملف تالف.' });
+      } else if (err?.message === 'INVALID_FILE') {
+        setStatusMessage({ type: 'error', text: 'صيغة ملف النسخة الاحتياطية غير صالحة' });
+      } else {
+        handleDriveError(err, 'تعذر قراءة النسخة الاحتياطية من Google Drive.');
+      }
     } finally {
       setIsDriveBusy(false);
     }
@@ -303,12 +325,26 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
                   </div>
                 </div>
 
+                {/* Backup password: Drive backups are encrypted with it */}
+                <div className="space-y-1.5">
+                  <label className="block text-xs font-bold text-slate-700">كلمة مرور النسخة الاحتياطية</label>
+                  <input
+                    type="password"
+                    value={backupPassword}
+                    onChange={e => setBackupPassword(e.target.value)}
+                    autoComplete="new-password"
+                    placeholder="6 أحرف على الأقل"
+                    className="w-full px-3 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                  />
+                  <p className="text-[11px] text-slate-500">احفظها جيداً: بدونها لا يمكن استعادة النسخة. التطبيق لا يحفظها.</p>
+                </div>
+
                 {/* Actions Grid */}
                 <div className="grid grid-cols-2 gap-3 pt-1">
                   <button
                     type="button"
                     onClick={handleBackupNow}
-                    disabled={isDriveBusy}
+                    disabled={isDriveBusy || !passwordOk}
                     className="flex items-center justify-center gap-2 p-3.5 bg-teal-600 hover:bg-teal-700 active:scale-[0.98] text-white rounded-2xl font-semibold text-sm shadow-md shadow-teal-600/20 transition-all cursor-pointer disabled:opacity-60"
                   >
                     {isDriveBusy ? (
@@ -338,7 +374,7 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
 
             <div className="p-3 bg-slate-50 rounded-xl text-center">
               <p className="text-[11px] text-slate-400">
-                🔒 يُنقل الملف عبر اتصال مشفّر (HTTPS) مباشرة إلى Google Drive بدون خادم وسيط. الملف نفسه غير مشفّر، ويحفظ في حسابك الخاص فقط.
+                🔒 تُشفَّر النسخة على جهازك (AES-256) قبل رفعها، ولا تُفتح إلا بكلمة المرور. النسخ القديمة غير المشفّرة ما زالت قابلة للاستعادة.
               </p>
             </div>
           </div>

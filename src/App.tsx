@@ -14,8 +14,9 @@ import {
   getStoredUserProfile,
   saveStoredUserProfile
 } from './services/storage';
-import { initAuth, auth } from './services/auth';
-import { saveBackupToDrive } from './services/googleDrive';
+import { initAuth } from './services/auth';
+import { saveBackupToDrive, getSessionBackupPassword, AUTH_EXPIRED } from './services/googleDrive';
+import { buildBackupText } from './services/backupFile';
 import { DoseAlarm, type AlarmAction } from './plugins/doseAlarm';
 import { syncStockReminders } from './services/stockReminders';
 import { initNativeNotifications, syncNativeReminders, scheduleNativeSnooze, cancelNativeSnooze } from './services/nativeNotifications';
@@ -310,15 +311,17 @@ export default function App() {
       isFirstBackupRunRef.current = false;
       return;
     }
-    const t = setTimeout(() => {
-      saveBackupToDrive({
-        version: 1,
-        exportedAt: new Date().toISOString(),
-        app: 'MediRemind - Smart Medication Reminder',
-        userEmail: auth.currentUser?.email || undefined,
-        medications,
-        doseLogs,
-      }).catch(e => console.warn('Auto backup to Google Drive failed:', e));
+    const t = setTimeout(async () => {
+      // Only encrypted backups leave the device: skip until the backup password
+      // has been entered in the Drive window during this session.
+      const password = getSessionBackupPassword();
+      if (!password) return;
+      try {
+        await saveBackupToDrive(await buildBackupText(medications, doseLogs, password));
+      } catch (e) {
+        if ((e as Error).message === AUTH_EXPIRED) setIsDriveConnected(false);
+        console.warn('Auto backup to Google Drive failed');
+      }
     }, 10000);
     return () => clearTimeout(t);
   }, [medications, doseLogs, isDriveConnected]);

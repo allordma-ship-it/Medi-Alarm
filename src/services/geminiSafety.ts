@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import type { Medication } from '../types/medication';
 import { getLanguage, tr } from '../i18n';
 import { buildSafetyPrompt } from '../shared/safetyPrompt';
+import { DoseAlarm } from '../plugins/doseAlarm';
 
 export interface AISafetyReport {
   summary: string;
@@ -21,21 +22,40 @@ export interface AISafetyReport {
  */
 const DEVICE_KEY_STORAGE = 'mediremind_gemini_key';
 
-/** The user's own Gemini API key, stored only on this device (never in backups). */
-export function getDeviceGeminiKey(): string {
+/**
+ * The user's own Gemini API key (Android app only). Stored encrypted with an
+ * Android Keystore key, never in plain localStorage and never in backups.
+ * A key saved by an older version in localStorage is moved there once.
+ */
+export async function getDeviceGeminiKey(): Promise<string> {
+  if (!Capacitor.isNativePlatform()) return '';
+  let legacy = '';
   try {
-    return localStorage.getItem(DEVICE_KEY_STORAGE) || '';
+    legacy = localStorage.getItem(DEVICE_KEY_STORAGE) || '';
+  } catch {
+    // storage unavailable
+  }
+  if (legacy) {
+    try {
+      await DoseAlarm.secureSet({ name: DEVICE_KEY_STORAGE, value: legacy });
+      localStorage.removeItem(DEVICE_KEY_STORAGE); // only after it is safely stored
+    } catch {
+      return legacy;
+    }
+  }
+  try {
+    return (await DoseAlarm.secureGet({ name: DEVICE_KEY_STORAGE })).value || '';
   } catch {
     return '';
   }
 }
 
-export function setDeviceGeminiKey(key: string): void {
+export async function setDeviceGeminiKey(key: string): Promise<void> {
+  await DoseAlarm.secureSet({ name: DEVICE_KEY_STORAGE, value: key.trim() });
   try {
-    if (key.trim()) localStorage.setItem(DEVICE_KEY_STORAGE, key.trim());
-    else localStorage.removeItem(DEVICE_KEY_STORAGE);
+    localStorage.removeItem(DEVICE_KEY_STORAGE);
   } catch {
-    // storage unavailable
+    // ignore
   }
 }
 
@@ -73,7 +93,7 @@ export async function analyzeMedicationSafetyWithAI(medications: Medication[]): 
   const apiBase = ((import.meta as any).env?.VITE_API_BASE_URL || '').replace(/\/$/, '');
   let data: any;
   if (Capacitor.isNativePlatform() && !apiBase) {
-    const key = getDeviceGeminiKey();
+    const key = await getDeviceGeminiKey();
     if (!key) throw new Error(tr('أضف مفتاح Gemini في الإعدادات لتفعيل الفحص الذكي.'));
     data = await analyzeOnDevice(medications, key);
   } else {

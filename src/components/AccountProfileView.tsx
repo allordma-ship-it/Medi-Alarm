@@ -83,7 +83,10 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
   const [alarmVolume, setAlarmVolume] = useState<number>(userProfile.alarmVolume ?? -1);
 
   const [savedSuccess, setSavedSuccess] = useState(false);
-  const [geminiKey, setGeminiKey] = useState(getDeviceGeminiKey());
+  const [geminiKey, setGeminiKey] = useState('');
+  useEffect(() => {
+    getDeviceGeminiKey().then(setGeminiKey).catch(() => {});
+  }, []);
   const [geminiKeySaved, setGeminiKeySaved] = useState(false);
 
 
@@ -434,7 +437,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
           <div className="bg-surface rounded-3xl p-5 sm:p-7 border border-line shadow-xs space-y-3">
             <h3 className="text-base font-bold text-slate-900 dark:text-white">الفحص الذكي (Gemini)</h3>
             <p className="text-xs text-muted leading-relaxed">
-              لتفعيل التحليل الذكي في التطبيق أدخل مفتاح Gemini API الخاص بك (مجاني من aistudio.google.com/apikey). يُحفظ على هذا الهاتف فقط ولا يدخل في النسخ الاحتياطي.
+              لتفعيل التحليل الذكي في التطبيق أدخل مفتاح Gemini API الخاص بك (مجاني من aistudio.google.com/apikey). يُحفظ مشفّراً على هذا الهاتف فقط (Android Keystore) ولا يدخل في النسخ الاحتياطي.
             </p>
             <div className="flex gap-2">
               <input
@@ -452,8 +455,9 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
               <button
                 type="button"
                 onClick={() => {
-                  setDeviceGeminiKey(geminiKey);
-                  setGeminiKeySaved(true);
+                  setDeviceGeminiKey(geminiKey)
+                    .then(() => setGeminiKeySaved(true))
+                    .catch(() => setGeminiKeySaved(false));
                 }}
                 className="px-4 py-2.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl cursor-pointer shrink-0"
               >

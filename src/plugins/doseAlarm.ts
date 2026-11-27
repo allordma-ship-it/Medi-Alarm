@@ -58,6 +58,9 @@ export interface DoseAlarmPlugin {
   openExactAlarmSettings(): Promise<void>;
   openBatterySettings(): Promise<void>;
   openNotificationSettings(): Promise<void>;
+  /** Android Keystore-backed secret storage (AES-256-GCM) */
+  secureSet(options: { name: string; value: string }): Promise<void>;
+  secureGet(options: { name: string }): Promise<{ value: string }>;
   /** Android print dialog (print or "Save as PDF") for an HTML page */
   printHtml(options: { html: string; jobName: string }): Promise<void>;
   addListener(event: 'actionsPending', cb: () => void): Promise<PluginListenerHandle>;

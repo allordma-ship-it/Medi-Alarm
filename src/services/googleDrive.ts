@@ -1,5 +1,25 @@
-import { getAccessToken } from './auth';
-import type { DriveBackupPayload } from '../types/medication';
+import { getAccessToken, setCachedAccessToken } from './auth';
+
+/** Thrown when Google rejects the access token (expired or revoked): sign in again. */
+export const AUTH_EXPIRED = 'AUTH_EXPIRED';
+
+function checkAuth(response: Response): void {
+  if (response.status === 401 || response.status === 403) {
+    setCachedAccessToken(null); // never keep using a rejected token
+    throw new Error(AUTH_EXPIRED);
+  }
+}
+
+/**
+ * Password for encrypting Drive backups, kept in memory for this session only
+ * (entered in the Drive window); automatic backups run only while it is set,
+ * so nothing is ever uploaded unencrypted.
+ */
+let sessionBackupPassword = '';
+export const setSessionBackupPassword = (pw: string) => {
+  sessionBackupPassword = pw;
+};
+export const getSessionBackupPassword = () => sessionBackupPassword;
 
 const BACKUP_FILE_NAME = 'mediremind_backup.json';
 
@@ -27,6 +47,7 @@ export async function findBackupFile(): Promise<DriveFileInfo | null> {
     }
   );
 
+  checkAuth(response);
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
     throw new Error(errorData.error?.message || 'فشل البحث في Google Drive');
@@ -42,12 +63,12 @@ export async function findBackupFile(): Promise<DriveFileInfo | null> {
 /**
  * Saves or updates medication data backup to Google Drive.
  */
-export async function saveBackupToDrive(payload: DriveBackupPayload): Promise<DriveFileInfo> {
+/** Uploads the backup file content (already encrypted by the caller). */
+export async function saveBackupToDrive(fileContent: string): Promise<DriveFileInfo> {
   const token = await getAccessToken();
   if (!token) throw new Error('يرجى تسجيل الدخول بحساب Google أولاً');
 
   const existingFile = await findBackupFile();
-  const fileContent = JSON.stringify(payload, null, 2);
 
   if (existingFile) {
     // Update existing file content
@@ -63,7 +84,8 @@ export async function saveBackupToDrive(payload: DriveBackupPayload): Promise<Dr
       }
     );
 
-    if (!updateResponse.ok) {
+    checkAuth(updateResponse);
+  if (!updateResponse.ok) {
       throw new Error('فشل تحديث ملف النسخة الاحتياطية في Google Drive');
     }
 
@@ -87,7 +109,8 @@ export async function saveBackupToDrive(payload: DriveBackupPayload): Promise<Dr
       }),
     });
 
-    if (!createMetaResponse.ok) {
+    checkAuth(createMetaResponse);
+  if (!createMetaResponse.ok) {
       const err = await createMetaResponse.json().catch(() => ({}));
       throw new Error(err.error?.message || 'فشل إنشاء ملف النسخة الاحتياطية');
     }
@@ -107,7 +130,8 @@ export async function saveBackupToDrive(payload: DriveBackupPayload): Promise<Dr
       }
     );
 
-    if (!uploadContentResponse.ok) {
+    checkAuth(uploadContentResponse);
+  if (!uploadContentResponse.ok) {
       throw new Error('فشل رفع محتوى النسخة الاحتياطية');
     }
 
@@ -122,7 +146,8 @@ export async function saveBackupToDrive(payload: DriveBackupPayload): Promise<Dr
 /**
  * Downloads and restores medication data from the Google Drive backup file.
  */
-export async function downloadBackupFromDrive(fileId: string): Promise<DriveBackupPayload> {
+/** Downloads the backup file content (encrypted or, for old backups, plain JSON). */
+export async function downloadBackupFromDrive(fileId: string): Promise<string> {
   const token = await getAccessToken();
   if (!token) throw new Error('يرجى تسجيل الدخول بحساب Google أولاً');
 
@@ -132,14 +157,9 @@ export async function downloadBackupFromDrive(fileId: string): Promise<DriveBack
     },
   });
 
+  checkAuth(response);
   if (!response.ok) {
     throw new Error('تعذر تحميل النسخة الاحتياطية من Google Drive');
   }
-
-  const payload: DriveBackupPayload = await response.json();
-  if (!payload || !Array.isArray(payload.medications)) {
-    throw new Error('صيغة ملف النسخة الاحتياطية غير صالحة');
-  }
-
-  return payload;
+  return response.text();
 }

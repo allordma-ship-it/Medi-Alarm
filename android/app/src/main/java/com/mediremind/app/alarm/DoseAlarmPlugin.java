@@ -121,6 +121,24 @@ public class DoseAlarmPlugin extends Plugin {
         call.resolve(ret);
     }
 
+    /** Stores a secret encrypted with an Android Keystore key (AES-256-GCM). */
+    @PluginMethod
+    public void secureSet(PluginCall call) {
+        try {
+            SecureStore.put(getContext(), call.getString("name", ""), call.getString("value", ""));
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Secure storage unavailable");
+        }
+    }
+
+    @PluginMethod
+    public void secureGet(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("value", SecureStore.get(getContext(), call.getString("name", "")));
+        call.resolve(ret);
+    }
+
     /** System page for "Alarms & reminders" (exact alarms, Android 12+). */
     @PluginMethod
     public void openExactAlarmSettings(PluginCall call) {

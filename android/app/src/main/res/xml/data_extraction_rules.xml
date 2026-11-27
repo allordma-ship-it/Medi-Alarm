@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Android 12+: medication data is health data, so it is NOT uploaded to the
+  automatic Google cloud backup (users back up with the encrypted file /
+  Drive backup in the app). Moving to a new phone by cable/Wi-Fi transfer is
+  allowed, except the Keystore-encrypted secrets (the key stays on the old
+  phone, so they could not be decrypted anyway).
+-->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="file" path="." />
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="." />
+        <exclude domain="external" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="secure_store.xml" />
+    </device-transfer>
+</data-extraction-rules>

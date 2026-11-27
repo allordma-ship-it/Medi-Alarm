@@ -2,6 +2,14 @@
 // Keys are the exact Arabic texts with whitespace collapsed.
 
 export const EN_STRINGS: Record<string, string> = {
+  "انتهت صلاحية تسجيل الدخول إلى Google. سجّل الدخول من جديد.": "Your Google sign-in has expired. Please sign in again.",
+  "أدخل كلمة مرور للنسخة الاحتياطية (6 أحرف على الأقل).": "Enter a backup password (at least 6 characters).",
+  "هذه النسخة مشفّرة: أدخل كلمة مرورها أولاً.": "This backup is encrypted: enter its password first.",
+  "كلمة المرور غير صحيحة أو الملف تالف.": "Wrong password or damaged file.",
+  "كلمة مرور النسخة الاحتياطية": "Backup password",
+  "6 أحرف على الأقل": "At least 6 characters",
+  "احفظها جيداً: بدونها لا يمكن استعادة النسخة. التطبيق لا يحفظها.": "Keep it safe: the backup can't be restored without it. The app does not store it.",
+  "🔒 تُشفَّر النسخة على جهازك (AES-256) قبل رفعها، ولا تُفتح إلا بكلمة المرور. النسخ القديمة غير المشفّرة ما زالت قابلة للاستعادة.": "🔒 The backup is encrypted on your device (AES-256) before upload and opens only with the password. Older unencrypted backups can still be restored.",
   "الإشعارات": "Notifications",
   "الإشعارات مغلقة: لن يظهر التنبيه.": "Notifications are off: the alarm will not appear.",
   "المنبهات الدقيقة": "Exact alarms",
@@ -110,7 +118,7 @@ export const EN_STRINGS: Record<string, string> = {
   "أدوية عند الحاجة": "As-needed medications",
   "أخذت جرعة الآن": "Took a dose now",
   "الفحص الذكي (Gemini)": "Smart check (Gemini)",
-  "لتفعيل التحليل الذكي في التطبيق أدخل مفتاح Gemini API الخاص بك (مجاني من aistudio.google.com/apikey). يُحفظ على هذا الهاتف فقط ولا يدخل في النسخ الاحتياطي.": "To enable the AI review in the app, enter your own Gemini API key (free at aistudio.google.com/apikey). It is stored on this phone only and is not included in backups.",
+  "لتفعيل التحليل الذكي في التطبيق أدخل مفتاح Gemini API الخاص بك (مجاني من aistudio.google.com/apikey). يُحفظ مشفّراً على هذا الهاتف فقط (Android Keystore) ولا يدخل في النسخ الاحتياطي.": "To enable the AI review in the app, enter your own Gemini API key (free at aistudio.google.com/apikey). It is stored encrypted on this phone only (Android Keystore) and is not included in backups.",
   "حفظ المفتاح": "Save key",
   "تم حفظ المفتاح.": "Key saved.",
   "مفتاح Gemini غير صالح. تحقق منه في الإعدادات.": "Invalid Gemini key. Check it in settings.",
