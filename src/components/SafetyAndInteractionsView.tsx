@@ -14,6 +14,8 @@ import {
   checkDuplicates,
   testPairInteraction,
   getMedicationDailyDoseLimit,
+  KNOWN_DRUGS_COUNT,
+  INTERACTION_RULES_COUNT,
 } from '../services/drugInteractions';
 import { analyzeMedicationSafetyWithAI, type AISafetyReport } from '../services/geminiSafety';
 import { Capsule3D, Shield3D, Warning3D } from './Icon3D';
@@ -395,7 +397,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
           <div>
             <h3 className="text-lg font-bold">فاحص التفاعلات التجريبي (Drug Interaction Sandbox)</h3>
             <p className="text-xs text-teal-200 mt-0.5">
-              اختبر تداخل أي دواءين معاً فوراً دون الحاجة لإضافتهما لجدولك اليومي
+              اختبر تداخل أي دواءين معاً فوراً — قاعدة بيانات محلية تشمل {KNOWN_DRUGS_COUNT} مجموعة دوائية و{INTERACTION_RULES_COUNT} تداخلاً حرجاً موثقاً
             </p>
           </div>
         </div>

@@ -60,4 +60,18 @@ describe('added interactions', () => {
   it('no false alarm for unrelated drugs', () => {
     expect(pair('Theophylline', 'Amoxicillin')).toHaveLength(0);
   });
+  it('covers expanded everyday clinical interactions (Arabic & English)', () => {
+    expect(pair('فولتارين', 'إليكويس')[0]?.severity).toBe('high');
+    expect(pair('كونكور', 'أيزوبتين')[0]?.severity).toBe('high');
+    expect(pair('إلتروكسين', 'فيروجلوبين')[0]?.severity).toBe('moderate');
+    expect(pair('فلاجيل', 'وارفارين')[0]?.severity).toBe('high');
+    expect(pair('كولشيسين', 'كلاسيد')[0]?.severity).toBe('high');
+    expect(pair('زاناكس', 'ترامادول')[0]?.severity).toBe('high');
+    expect(pair('لازيكس', 'ديجوكسين')[0]?.severity).toBe('high');
+    expect(pair('ديوفان', 'ألداكتون')[0]?.severity).toBe('high');
+    expect(pair('سياليس', 'نيتروجليسرين')[0]?.severity).toBe('high');
+  });
+  it('detects interactions for combination drugs containing multiple active ingredients', () => {
+    expect(pair('Paracetamol + Ibuprofen', 'Warfarin')[0]?.severity).toBe('high');
+  });
 });
