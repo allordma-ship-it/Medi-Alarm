@@ -118,14 +118,18 @@ final class AlarmScheduler {
         i.putExtra(EXTRA_ALARM_ID, id);
         i.putExtra(EXTRA_FROM_ALARM, true);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        if (Build.VERSION.SDK_INT >= 34) {
-            android.app.ActivityOptions opts = android.app.ActivityOptions.makeBasic();
-            opts.setPendingIntentBackgroundActivityStartMode(
-                android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
-            return PendingIntent.getActivity(ctx, id, i,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE, opts.toBundle());
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+        if (Build.VERSION.SDK_INT >= 35) {
+            try {
+                android.app.ActivityOptions opts = android.app.ActivityOptions.makeBasic();
+                opts.setPendingIntentCreatorBackgroundActivityStartMode(
+                    android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                return PendingIntent.getActivity(ctx, id, i, flags, opts.toBundle());
+            } catch (Throwable ignored) {
+                // Fall back to standard PendingIntent if the OS rejects creator options
+            }
         }
-        return PendingIntent.getActivity(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return PendingIntent.getActivity(ctx, id, i, flags);
     }
 
     private static void setAlarm(Context ctx, AlarmManager am, JSONObject a) {

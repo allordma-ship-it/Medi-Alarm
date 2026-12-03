@@ -78,8 +78,8 @@ public class DoseAlarmPlugin extends Plugin {
             AlarmScheduler.rescheduleAll(ctx, previous);
             NextDoseWidget.updateAll(ctx);
             call.resolve();
-        } catch (JSONException e) {
-            call.reject("Invalid alarm data", e);
+        } catch (Exception e) {
+            call.reject("Failed to schedule alarms", e);
         }
     }
 
@@ -110,7 +110,7 @@ public class DoseAlarmPlugin extends Plugin {
             AlarmScheduler.ensureChannel(ctx);
             AlarmScheduler.scheduleOne(ctx, alarm);
             call.resolve();
-        } catch (JSONException e) {
+        } catch (Exception e) {
             call.reject("Failed to schedule test alarm", e);
         }
     }
