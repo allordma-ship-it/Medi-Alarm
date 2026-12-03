@@ -117,7 +117,14 @@ final class AlarmScheduler {
         i.setAction(ACTION_FIRE); // distinct from the notification's tap intent
         i.putExtra(EXTRA_ALARM_ID, id);
         i.putExtra(EXTRA_FROM_ALARM, true);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        if (Build.VERSION.SDK_INT >= 34) {
+            android.app.ActivityOptions opts = android.app.ActivityOptions.makeBasic();
+            opts.setPendingIntentBackgroundActivityStartMode(
+                android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+            return PendingIntent.getActivity(ctx, id, i,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE, opts.toBundle());
+        }
         return PendingIntent.getActivity(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
@@ -280,12 +287,16 @@ final class AlarmScheduler {
             .setContentTitle(AlarmStore.label(ctx, "heading", "Medication reminder"))
             .setContentText(alarm.optString("time"))
             .setColor(0xFF00897B)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setContentIntent(fullPi)
+            .setFullScreenIntent(fullPi, true)
             .addAction(0, AlarmStore.label(ctx, "take", "Taken"), actionPendingIntent(ctx, id, ACTION_TAKE))
             .addAction(0, AlarmStore.label(ctx, "snooze", "Snooze"), actionPendingIntent(ctx, id, ACTION_SNOOZE))
             .addAction(0, AlarmStore.label(ctx, "stop", "Stop"), actionPendingIntent(ctx, id, ACTION_STOP));
         b.setPublicVersion(pub.build());
-        if (silent) b.setSilent(true);
+        // Note: Do NOT call b.setSilent(true) here because Android/Samsung One UI suppresses
+        // fullScreenIntent wake-up on silent notifications; SILENT_CHANNEL already has sound=null.
         return b.build();
     }
 

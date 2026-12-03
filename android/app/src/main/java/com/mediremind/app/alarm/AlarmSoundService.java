@@ -38,6 +38,7 @@ public class AlarmSoundService extends Service {
     private Vibrator vibrator;
     private AlarmVolumeSession volumeSession;
     private PowerManager.WakeLock wakeLock;
+    private PowerManager.WakeLock screenWakeLock;
     private AudioManager audioManager;
     private AudioFocusRequest focusRequest;
     private boolean focusHeld;
@@ -115,18 +116,43 @@ public class AlarmSoundService extends Service {
         stopSound(); // a new alarm replaces one that is still ringing (and undoes its volume change)
         ringingId = id;
         startSound();
+
+        // Ensure the full-screen lock-screen alarm UI opens even when launched via safety-net BroadcastReceiver
+        if (!AlarmActivity.isShowing(id)) {
+            try {
+                Intent openAlarm = new Intent(this, AlarmActivity.class);
+                openAlarm.putExtra(AlarmScheduler.EXTRA_ALARM_ID, id);
+                openAlarm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                startActivity(openAlarm);
+            } catch (Exception ignored) {
+                // Full-screen intent notification remains active as fallback
+            }
+        }
+
         int seconds = AlarmStore.getSettings(this).optInt("ringSeconds", 15);
         handler.removeCallbacksAndMessages(null);
         handler.postDelayed(() -> finish(false), seconds * 1000L + 300);
         return START_NOT_STICKY;
     }
 
+    @SuppressWarnings("deprecation")
     private void startSound() {
         JSONObject s = AlarmStore.getSettings(this);
         PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
         if (pm != null && wakeLock == null) {
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "mediremind:alarm");
             wakeLock.acquire(60_000L);
+        }
+        // Wake up the locked screen so AlarmActivity is immediately visible
+        if (pm != null && screenWakeLock == null) {
+            try {
+                screenWakeLock = pm.newWakeLock(
+                    PowerManager.SCREEN_BRIGHT_WAKE_LOCK | PowerManager.ACQUIRE_CAUSES_WAKEUP | PowerManager.ON_AFTER_RELEASE,
+                    "mediremind:alarm_screen");
+                screenWakeLock.acquire(10_000L);
+            } catch (Exception ignored) {
+                screenWakeLock = null;
+            }
         }
         String tone = s.optString("tone", "gentle");
         int seconds = s.optInt("ringSeconds", 15);
@@ -183,6 +209,10 @@ public class AlarmSoundService extends Service {
         if (wakeLock != null) {
             if (wakeLock.isHeld()) wakeLock.release();
             wakeLock = null;
+        }
+        if (screenWakeLock != null) {
+            if (screenWakeLock.isHeld()) screenWakeLock.release();
+            screenWakeLock = null;
         }
         if (vibrator != null) {
             vibrator.cancel();

@@ -34,6 +34,12 @@ public class AlarmActivity extends Activity {
         if (a != null && a.alarmId == id) a.runOnUiThread(a::finish);
     }
 
+    /** Whether AlarmActivity is already displayed for this alarm id. */
+    static boolean isShowing(int id) {
+        AlarmActivity a = current.get();
+        return a != null && !a.isFinishing() && !a.isDestroyed() && a.alarmId == id;
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -69,16 +75,15 @@ public class AlarmActivity extends Activity {
         render(intent);
     }
 
+    @SuppressWarnings("deprecation")
     private void showOverLockScreen() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
             setShowWhenLocked(true);
             setTurnScreenOn(true);
-        } else {
-            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
-                | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-                | WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
         }
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+            | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     private void render(Intent intent) {
