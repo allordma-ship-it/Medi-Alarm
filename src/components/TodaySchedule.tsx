@@ -41,7 +41,6 @@ interface TodayScheduleProps {
   doseLogs: DoseLog[];
   onTakeDose: (medicationId: string, scheduledTime: string, notes?: string) => void;
   onSkipDose: (medicationId: string, scheduledTime: string, reason: string) => void;
-  onUndoDose: (logId: string) => void;
   onGoToMedications: () => void;
   onRefillStock?: (medId: string, amount: number) => void;
   userProfile: UserProfile;
@@ -135,7 +134,6 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
   doseLogs,
   onTakeDose,
   onSkipDose,
-  onUndoDose,
   onGoToMedications,
   onRefillStock,
   userProfile,

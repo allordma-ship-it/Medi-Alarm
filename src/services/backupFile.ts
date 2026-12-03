@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import type { DoseLog, DriveBackupPayload, Medication } from '../types/medication';
+import type { DoseLog, DriveBackupPayload, Medication, UserProfile } from '../types/medication';
 
 /**
  * Backup file: export all medications + dose log to a JSON file the user can
@@ -32,13 +32,19 @@ async function deriveKey(password: string, salt: Uint8Array<ArrayBuffer>): Promi
   );
 }
 
-export async function buildBackupText(medications: Medication[], doseLogs: DoseLog[], password?: string): Promise<string> {
+export async function buildBackupText(
+  medications: Medication[],
+  doseLogs: DoseLog[],
+  password?: string,
+  userProfile?: UserProfile
+): Promise<string> {
   const payload: DriveBackupPayload = {
     version: 1,
     exportedAt: new Date().toISOString(),
     app: 'MediRemind - Smart Medication Reminder',
     medications,
     doseLogs,
+    ...(userProfile ? { userProfile } : {}),
   };
   const json = JSON.stringify(payload);
   if (!password) return json;

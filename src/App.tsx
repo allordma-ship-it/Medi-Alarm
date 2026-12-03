@@ -63,6 +63,17 @@ export default function App() {
   // Full-screen mobile alarm state
   const [alarmDose, setAlarmDose] = useState<{ medication: Medication; scheduledTime: string; scheduledDate: string } | null>(null);
   const [snoozeToast, setSnoozeToast] = useState<{ message: string } | null>(null);
+  const [undoToast, setUndoToast] = useState<{ logId: string; message: string } | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const showUndoToast = (logId: string, message: string) => {
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    setUndoToast({ logId, message });
+    undoTimerRef.current = setTimeout(() => {
+      setUndoToast(null);
+      undoTimerRef.current = null;
+    }, 6000);
+  };
 
   // Initial load
   useEffect(() => {
@@ -317,14 +328,14 @@ export default function App() {
       const password = getSessionBackupPassword();
       if (!password) return;
       try {
-        await saveBackupToDrive(await buildBackupText(medications, doseLogs, password));
+        await saveBackupToDrive(await buildBackupText(medications, doseLogs, password, userProfile));
       } catch (e) {
         if ((e as Error).message === AUTH_EXPIRED) setIsDriveConnected(false);
         console.warn('Auto backup to Google Drive failed');
       }
     }, 10000);
     return () => clearTimeout(t);
-  }, [medications, doseLogs, isDriveConnected]);
+  }, [medications, doseLogs, userProfile, isDriveConnected]);
 
   // Pages without their own header still need room for the Android status bar
   const hasOwnTopHeader = activeTab !== 'account' && !(activeTab === 'today' && isMedicationPageOpen);
@@ -439,6 +450,7 @@ export default function App() {
     });
     setMedications(updatedMeds);
     saveStoredMedications(updatedMeds);
+    showUndoToast(newLog.id, `تم تسجيل تناول "${med.name}"`);
 
     // If remaining doses in stock < 3, trigger smart reminder
     const newStock = Math.max(0, med.stock - med.doseCount);
@@ -486,6 +498,7 @@ export default function App() {
     const updatedLogs = [newLog, ...doseLogs];
     setDoseLogs(updatedLogs);
     saveStoredDoseLogs(updatedLogs);
+    showUndoToast(newLog.id, `تم تخطي جرعة "${med.name}"`);
   };
 
   const handleUndoDose = (logId: string) => {
@@ -507,12 +520,14 @@ export default function App() {
     const updatedLogs = doseLogs.filter(l => l.id !== logId);
     setDoseLogs(updatedLogs);
     saveStoredDoseLogs(updatedLogs);
+    if (undoToast?.logId === logId) {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      setUndoToast(null);
+    }
   };
 
   const handleDeleteLog = (logId: string) => {
-    const updatedLogs = doseLogs.filter(l => l.id !== logId);
-    setDoseLogs(updatedLogs);
-    saveStoredDoseLogs(updatedLogs);
+    handleUndoDose(logId);
   };
 
   // Alarm action handlers
@@ -624,12 +639,15 @@ export default function App() {
     setIsImagePreviewOpen(true);
   };
 
-  // Handle restore from Google Drive
-  const handleRestoreData = (newMeds: Medication[], newLogs: DoseLog[]) => {
+  // Handle restore from Google Drive or local backup file
+  const handleRestoreData = (newMeds: Medication[], newLogs: DoseLog[], restoredProfile?: UserProfile) => {
     setMedications(newMeds);
     saveStoredMedications(newMeds);
     setDoseLogs(newLogs);
     saveStoredDoseLogs(newLogs);
+    if (restoredProfile) {
+      handleSaveProfile(restoredProfile);
+    }
   };
 
   return (
@@ -648,6 +666,34 @@ export default function App() {
           >
             إغلاق
           </button>
+        </div>
+      )}
+
+      {/* Bottom Undo Snackbar after taking or skipping a dose */}
+      {undoToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-24 inset-x-4 z-50 max-w-md mx-auto px-4 py-3 rounded-2xl bg-slate-900 dark:bg-slate-800 text-white font-bold shadow-2xl flex items-center justify-between gap-3 border border-slate-700 animate-in fade-in slide-in-from-bottom-4 duration-200"
+        >
+          <span className="text-xs sm:text-sm truncate">{undoToast.message}</span>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => handleUndoDose(undoToast.logId)}
+              className="px-3 py-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-black transition-colors cursor-pointer"
+            >
+              تراجع
+            </button>
+            <button
+              type="button"
+              onClick={() => setUndoToast(null)}
+              className="p-1 rounded-lg hover:bg-white/10 text-xs text-slate-300 cursor-pointer"
+              aria-label="إغلاق"
+            >
+              ✕
+            </button>
+          </div>
         </div>
       )}
 
@@ -687,7 +733,6 @@ export default function App() {
                 doseLogs={doseLogs}
                 onTakeDose={handleTakeDose}
                 onSkipDose={handleSkipDose}
-                onUndoDose={handleUndoDose}
                 onGoToMedications={() => setActiveTab('medications')}
                 onRefillStock={handleRefillStock}
                 userProfile={userProfile}
@@ -796,6 +841,7 @@ export default function App() {
         onClose={() => setIsDriveModalOpen(false)}
         medications={medications}
         doseLogs={doseLogs}
+        userProfile={userProfile}
         onRestoreData={handleRestoreData}
       />
 

@@ -33,7 +33,7 @@ interface AccountProfileViewProps {
   userProfile: UserProfile;
   medications: Medication[];
   doseLogs: DoseLog[];
-  onRestoreData: (medications: Medication[], doseLogs: DoseLog[]) => void;
+  onRestoreData: (medications: Medication[], doseLogs: DoseLog[], userProfile?: UserProfile) => void;
   onSaveProfile: (profile: UserProfile) => void;
   onOpenDriveModal: () => void;
   isDriveConnected: boolean;
@@ -430,7 +430,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
         </div>
 
         {/* Backup to a file (works everywhere, also without a Google account) */}
-        <BackupCard medications={medications} doseLogs={doseLogs} onRestore={onRestoreData} />
+        <BackupCard medications={medications} doseLogs={doseLogs} userProfile={userProfile} onRestore={onRestoreData} />
 
         {/* AI check in the Android app: the user's own Gemini key, kept on this phone only */}
         {Capacitor.isNativePlatform() && (

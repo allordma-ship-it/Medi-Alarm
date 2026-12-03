@@ -15,7 +15,7 @@ import type { User } from 'firebase/auth';
 import { googleSignIn, logout, initAuth } from '../services/auth';
 import { saveBackupToDrive, downloadBackupFromDrive, findBackupFile, setSessionBackupPassword, getSessionBackupPassword, AUTH_EXPIRED, type DriveFileInfo } from '../services/googleDrive';
 import { buildBackupText, isEncryptedBackup, parseBackupText } from '../services/backupFile';
-import type { Medication, DoseLog, DriveBackupPayload } from '../types/medication';
+import type { Medication, DoseLog, DriveBackupPayload, UserProfile } from '../types/medication';
 import { ConfirmModal } from './ConfirmModal';
 import { uiLocale } from '../i18n';
 
@@ -24,7 +24,8 @@ interface GoogleDriveModalProps {
   onClose: () => void;
   medications: Medication[];
   doseLogs: DoseLog[];
-  onRestoreData: (meds: Medication[], logs: DoseLog[]) => void;
+  userProfile?: UserProfile;
+  onRestoreData: (meds: Medication[], logs: DoseLog[], userProfile?: UserProfile) => void;
 }
 
 export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
@@ -32,6 +33,7 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
   onClose,
   medications,
   doseLogs,
+  userProfile,
   onRestoreData,
 }) => {
   const [user, setUser] = useState<User | null>(null);
@@ -140,7 +142,7 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
         return;
       }
       // Encrypted on this device (AES-256-GCM) before upload
-      const file = await saveBackupToDrive(await buildBackupText(medications, doseLogs, backupPassword));
+      const file = await saveBackupToDrive(await buildBackupText(medications, doseLogs, backupPassword, userProfile));
       setSessionBackupPassword(backupPassword);
       setCloudFileInfo(file);
       setStatusMessage({
@@ -188,7 +190,11 @@ export const GoogleDriveModal: React.FC<GoogleDriveModalProps> = ({
 
   const executeRestore = () => {
     if (!pendingRestorePayload) return;
-    onRestoreData(pendingRestorePayload.medications || [], pendingRestorePayload.doseLogs || []);
+    onRestoreData(
+      pendingRestorePayload.medications || [],
+      pendingRestorePayload.doseLogs || [],
+      pendingRestorePayload.userProfile
+    );
     setShowRestoreConfirm(false);
     setStatusMessage({
       type: 'success',

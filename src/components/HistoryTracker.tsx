@@ -251,6 +251,28 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
                 ))}
               </div>
             </div>
+
+            {/* Search by medication name */}
+            <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800 relative">
+              <Search className="w-4 h-4 text-slate-400 absolute top-1/2 -translate-y-1/2 mt-1.5 start-3 pointer-events-none" />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder="ابحث باسم الدواء في سجل هذا اليوم..."
+                className="w-full ps-9 pe-9 py-2 bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-teal-500"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute top-1/2 -translate-y-1/2 mt-1.5 end-2.5 p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                  aria-label="مسح البحث"
+                >
+                  <XCircle className="w-4 h-4" />
+                </button>
+              )}
+            </div>
           </div>
 
           {/* Clean Single-Line Logs List: Name + Time Taken */}

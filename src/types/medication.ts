@@ -94,6 +94,7 @@ export interface DriveBackupPayload {
   userEmail?: string;
   medications: Medication[];
   doseLogs: DoseLog[];
+  userProfile?: UserProfile;
 }
 
 export type RingtoneOption = 'gentle' | 'chime' | 'bell' | 'pulse';
