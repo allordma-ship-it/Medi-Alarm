@@ -52,6 +52,7 @@ export interface DoseAlarmPlugin {
     /** "date|time|medId" of doses already taken/skipped */
     done: string[];
   }): Promise<void>;
+  scheduleTestAlarm(options?: { delaySeconds?: number; title?: string; body?: string }): Promise<void>;
   consumeActions(): Promise<{ actions: AlarmAction[] }>;
   getStatus(): Promise<AlarmStatus>;
   openFullScreenSettings(): Promise<void>;

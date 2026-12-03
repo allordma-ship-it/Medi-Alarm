@@ -59,28 +59,42 @@ export async function setDeviceGeminiKey(key: string): Promise<void> {
   }
 }
 
-/** Calls Gemini straight from the phone with the user's own key. */
+const DEVICE_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash'];
+
+/** Calls Gemini straight from the phone with the user's own key (with automatic model fallback). */
 async function analyzeOnDevice(medications: Medication[], apiKey: string): Promise<unknown> {
-  const res = await fetch(
-    'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        contents: [{ role: 'user', parts: [{ text: buildSafetyPrompt(medications, getLanguage()) }] }],
-        generationConfig: { responseMimeType: 'application/json' },
-      }),
+  let lastStatus = 0;
+  for (const model of DEVICE_MODELS) {
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: buildSafetyPrompt(medications, getLanguage()) }] }],
+          generationConfig: { responseMimeType: 'application/json' },
+        }),
+      }
+    );
+    lastStatus = res.status;
+    if (res.ok) {
+      const data = await res.json().catch(() => ({}));
+      const rawText =
+        data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('') || '{}';
+      const cleaned = rawText.trim().replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+      return JSON.parse(cleaned);
     }
-  );
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    if (res.status === 400 || res.status === 401 || res.status === 403) {
-      throw new Error(tr('مفتاح Gemini غير صالح. تحقق منه في الإعدادات.'));
+    if (res.status === 400 || res.status === 401 || res.status === 403 || res.status === 429) {
+      break;
     }
-    throw new Error(tr('تعذر تشغيل الفحص الذكي حالياً.'));
   }
-  const text = data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('') || '{}';
-  return JSON.parse(text);
+  if (lastStatus === 400 || lastStatus === 401 || lastStatus === 403) {
+    throw new Error(tr('مفتاح Gemini غير صالح. تحقق منه في الإعدادات.'));
+  }
+  if (lastStatus === 429) {
+    throw new Error(tr('تم تجاوز الحد المجاني المؤقت لطلبات Gemini. انتظر دقيقة ثم حاول مجدداً.'));
+  }
+  throw new Error(tr('تعذر تشغيل الفحص الذكي حالياً.'));
 }
 
 export async function analyzeMedicationSafetyWithAI(medications: Medication[]): Promise<AISafetyReport> {

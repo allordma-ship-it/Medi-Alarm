@@ -1,25 +1,19 @@
 import React, { useState, useMemo } from 'react';
-import { 
-  ShieldAlert, 
-  AlertTriangle, 
-  CheckCircle2, 
-  HelpCircle, 
-  Info, 
-  Sparkles, 
-  Activity, 
-  Search, 
+import {
+  CheckCircle2,
+  Sparkles,
+  Activity,
+  Search,
   Loader2,
-  Stethoscope,
-  Pill,
-  ArrowRightLeft
+  ArrowRightLeft,
 } from 'lucide-react';
 import type { Medication } from '../types/medication';
-import { 
-  checkInteractions, 
-  checkOverdose, 
+import {
+  checkInteractions,
+  checkOverdose,
   checkDuplicates,
-  testPairInteraction, 
-  KNOWN_DRUGS 
+  testPairInteraction,
+  getMedicationDailyDoseLimit,
 } from '../services/drugInteractions';
 import { analyzeMedicationSafetyWithAI, type AISafetyReport } from '../services/geminiSafety';
 import { Capsule3D, Shield3D, Warning3D } from './Icon3D';
@@ -129,6 +123,98 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
           </button>
         </div>
       </div>
+
+      {/* Gemini AI Error Alert (shown immediately below the button) */}
+      {aiError && (
+        <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 text-xs sm:text-sm font-semibold border border-red-200 dark:border-red-900/60">
+          {aiError}
+        </div>
+      )}
+
+      {/* Gemini AI Comprehensive Analysis Report (shown immediately below the button) */}
+      {aiReport && (
+        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-indigo-200 dark:border-indigo-900/60 shadow-md space-y-4 transition-colors">
+          <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-400">
+            <Sparkles className="w-5 h-5" />
+            <h3 className="font-bold text-slate-900 dark:text-white text-base">
+              تقرير الاستشارة السريرية الذكي (Gemini AI)
+            </h3>
+          </div>
+
+          {/* AI text never replaces the rule-based warnings above */}
+          <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/10 rounded-xl px-3 py-2">
+            اقتراحات مولَّدة بالذكاء الاصطناعي، غير موثّقة طبياً وقد تكون خاطئة. لا تُلغي التنبيهات المؤكدة أدناه، ولا تغني عن الطبيب أو الصيدلي.
+          </p>
+
+          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed bg-indigo-50/50 dark:bg-indigo-950/40 p-4 rounded-2xl border border-indigo-100 dark:border-indigo-900/50">
+            {aiReport.summary}
+          </p>
+
+          {aiReport.interactions && aiReport.interactions.length > 0 && (
+            <div className="space-y-2">
+              <h5 className="font-bold text-xs text-slate-800 dark:text-slate-200">
+                ⚠️ التفاعلات الدوائية المرصودة عبر الذكاء الاصطناعي:
+              </h5>
+              <div className="space-y-2">
+                {aiReport.interactions.map((item, idx) => (
+                  <div
+                    key={idx}
+                    className={`p-3 rounded-xl border text-xs space-y-1 ${
+                      item.level === 'عالي الخطورة'
+                        ? 'bg-red-50 dark:bg-red-950/40 border-red-200 dark:border-red-900/60 text-red-900 dark:text-red-200'
+                        : item.level === 'متوسط'
+                        ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-900/60 text-amber-900 dark:text-amber-200'
+                        : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 font-bold">
+                      <span>{item.drugs}</span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] bg-white/70 dark:bg-slate-900/60 border border-current/20 shrink-0">
+                        {item.level}
+                      </span>
+                    </div>
+                    <p className="leading-relaxed opacity-90">{item.note}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {aiReport.foodWarnings && aiReport.foodWarnings.length > 0 && (
+            <div className="space-y-2">
+              <h5 className="font-bold text-xs text-slate-800 dark:text-slate-200">
+                🥗 تنبيهات الأغذية والمشروبات المتداخلة:
+              </h5>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {aiReport.foodWarnings.map((food, idx) => (
+                  <div key={idx} className="p-2.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl text-xs text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700">
+                    • {food}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {aiReport.timingAdvice && aiReport.timingAdvice.length > 0 && (
+            <div className="space-y-2">
+              <h5 className="font-bold text-xs text-slate-800 dark:text-slate-200">
+                ⏰ نصائح التوقيت والفصل بين الجرعات:
+              </h5>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                {aiReport.timingAdvice.map((t, idx) => (
+                  <div key={idx} className="p-2.5 bg-teal-50 dark:bg-teal-950/40 rounded-xl text-xs text-teal-800 dark:text-teal-300 border border-teal-100 dark:border-teal-900/50">
+                    • {t}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <div className="text-[11px] text-slate-400 dark:text-slate-500 pt-2 border-t border-slate-100 dark:border-slate-800">
+            {aiReport.disclaimer}
+          </div>
+        </div>
+      )}
 
       {/* Active Alerts List */}
       {totalWarningsCount > 0 && (
@@ -242,46 +328,58 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
           {medications.map(med => {
-            const timesPerDay = med.times?.length || 1;
+            const timesPerDay = med.times?.length || 0;
             const singleDose = med.strengthAmount || 0;
             const totalScheduled = timesPerDay * singleDose * (med.doseCount || 1);
-            const maxSafe = med.maxDailyDose || 4000;
-            const percentage = Math.min(100, Math.round((totalScheduled / maxSafe) * 100));
-            const isExcess = totalScheduled > maxSafe;
+            const maxSafe = getMedicationDailyDoseLimit(med);
+            const hasLimit = maxSafe !== null && maxSafe > 0;
+            const percentage = hasLimit ? Math.min(100, Math.round((totalScheduled / maxSafe) * 100)) : 0;
+            const isExcess = hasLimit && totalScheduled > maxSafe;
 
             return (
               <div
                 key={med.id}
                 className="p-4 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/50 space-y-2.5 transition-colors"
               >
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-slate-800 dark:text-slate-200 text-sm">{med.name}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-bold text-slate-800 dark:text-slate-200 text-sm truncate">{med.name}</span>
                   <span
-                    className={`text-xs font-bold font-mono px-2 py-0.5 rounded-lg border ${
+                    className={`text-xs font-bold font-mono px-2 py-0.5 rounded-lg border shrink-0 ${
                       isExcess 
                         ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300 border-red-200 dark:border-red-800' 
                         : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 border-transparent'
                     }`}
                   >
-                    {totalScheduled} / {maxSafe} {med.strengthUnit}
+                    {hasLimit
+                      ? `${totalScheduled} / ${maxSafe} ${med.strengthUnit}`
+                      : `${totalScheduled} ${med.strengthUnit}`}
                   </span>
                 </div>
 
-                <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2.5 overflow-hidden">
-                  <div
-                    className={`h-full rounded-full transition-all duration-500 ${
-                      isExcess ? 'bg-red-500' : percentage > 75 ? 'bg-amber-500' : 'bg-teal-500'
-                    }`}
-                    style={{ width: `${percentage}%` }}
-                  />
-                </div>
+                {hasLimit ? (
+                  <>
+                    <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-2.5 overflow-hidden">
+                      <div
+                        className={`h-full rounded-full transition-all duration-500 ${
+                          isExcess ? 'bg-red-500' : percentage > 75 ? 'bg-amber-500' : 'bg-teal-500'
+                        }`}
+                        style={{ width: `${percentage}%` }}
+                      />
+                    </div>
 
-                <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
-                  <span>{timesPerDay} جرعات يومياً ({med.doseCount} قرص بالمرة)</span>
-                  <span className={isExcess ? 'text-red-600 dark:text-red-400 font-bold' : 'text-slate-600 dark:text-slate-400'}>
-                    {percentage}% من الحد القياسي
-                  </span>
-                </div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400">
+                      <span>{timesPerDay} جرعات يومياً ({med.doseCount} وحدة بالمرة)</span>
+                      <span className={isExcess ? 'text-red-600 dark:text-red-400 font-bold' : 'text-slate-600 dark:text-slate-400'}>
+                        {percentage}% من الحد القياسي
+                      </span>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 pt-1">
+                    <span>{timesPerDay > 0 ? `${timesPerDay} جرعات يومياً` : 'عند اللزوم'}</span>
+                    <span className="text-slate-400 dark:text-slate-500">لا يوجد حد يومي قياسي محدد</span>
+                  </div>
+                )}
               </div>
             );
           })}
@@ -365,67 +463,6 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
           </div>
         )}
       </div>
-
-      {/* Gemini AI Comprehensive Analysis Report */}
-      {aiReport && (
-        <div className="bg-white dark:bg-slate-900 rounded-3xl p-6 border border-indigo-200 dark:border-indigo-900/60 shadow-md space-y-4 transition-colors">
-          <div className="flex items-center gap-2 text-indigo-700 dark:text-indigo-400">
-            <Sparkles className="w-5 h-5" />
-            <h3 className="font-bold text-slate-900 dark:text-white text-base">
-              تقرير الاستشارة السريرية الذكي (Gemini AI)
-            </h3>
-          </div>
-
-          {/* AI text never replaces the rule-based warnings above */}
-          <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-100 dark:bg-amber-500/10 rounded-xl px-3 py-2">
-            اقتراحات مولَّدة بالذكاء الاصطناعي، غير موثّقة طبياً وقد تكون خاطئة. لا تُلغي التنبيهات المؤكدة أعلاه، ولا تغني عن الطبيب أو الصيدلي.
-          </p>
-
-          <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed bg-indigo-50/50 dark:bg-indigo-950/40 p-4 rounded-2xl border border-indigo-100 dark:border-indigo-900/50">
-            {aiReport.summary}
-          </p>
-
-          {aiReport.foodWarnings && aiReport.foodWarnings.length > 0 && (
-            <div className="space-y-2">
-              <h5 className="font-bold text-xs text-slate-800 dark:text-slate-200">
-                🥗 تنبيهات الأغذية والمشروبات المتداخلة:
-              </h5>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {aiReport.foodWarnings.map((food, idx) => (
-                  <div key={idx} className="p-2.5 bg-slate-50 dark:bg-slate-800/60 rounded-xl text-xs text-slate-600 dark:text-slate-300 border border-slate-200/70 dark:border-slate-700">
-                    • {food}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {aiReport.timingAdvice && aiReport.timingAdvice.length > 0 && (
-            <div className="space-y-2">
-              <h5 className="font-bold text-xs text-slate-800 dark:text-slate-200">
-                ⏰ نصائح التوقيت والفصل بين الجرعات:
-              </h5>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                {aiReport.timingAdvice.map((t, idx) => (
-                  <div key={idx} className="p-2.5 bg-teal-50 dark:bg-teal-950/40 rounded-xl text-xs text-teal-800 dark:text-teal-300 border border-teal-100 dark:border-teal-900/50">
-                    • {t}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="text-[11px] text-slate-400 dark:text-slate-500 pt-2 border-t border-slate-100 dark:border-slate-800">
-            {aiReport.disclaimer}
-          </div>
-        </div>
-      )}
-
-      {aiError && (
-        <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 text-xs border border-red-200 dark:border-red-900/60">
-          {aiError}
-        </div>
-      )}
     </div>
   );
 };

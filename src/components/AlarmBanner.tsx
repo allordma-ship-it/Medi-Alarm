@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Bell, Check, Clock, Volume2, VolumeX, X } from 'lucide-react';
 import type { Medication, RingtoneOption } from '../types/medication';
 import { useAlarmRinging } from '../hooks/useAlarmRinging';
@@ -32,11 +32,8 @@ export const AlarmBanner: React.FC<AlarmBannerProps> = ({
   onSnooze,
   onMute,
 }) => {
-  const [isMuted, setIsMuted] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) setIsMuted(false);
-  }, [isOpen]);
+  const [mutedForKey, setMutedForKey] = useState<string | null>(null);
+  const isMuted = isOpen && mutedForKey === ringKey;
 
   useAlarmRinging(isOpen && !!medication, ringtone, ringSeconds, vibrate, isMuted, ringKey);
 
@@ -70,7 +67,7 @@ export const AlarmBanner: React.FC<AlarmBannerProps> = ({
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
-              onClick={() => setIsMuted(m => !m)}
+              onClick={() => setMutedForKey(k => (k === ringKey ? null : ringKey))}
               title={isMuted ? 'إلغاء كتم الصوت' : 'كتم الصوت'}
               className="p-2 rounded-xl bg-chip text-chip-fg cursor-pointer"
             >

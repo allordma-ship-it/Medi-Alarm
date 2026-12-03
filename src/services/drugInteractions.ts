@@ -476,6 +476,24 @@ function normalizeUnit(unit: string | undefined): string {
   return u;
 }
 
+/**
+ * Returns the daily safe limit in the medication's own unit when known
+ * (user-defined maxDailyDose or built-in mg limit for solid forms in mg/g/mcg),
+ * or null if no standard limit applies (e.g. IU, ml, drops, as_needed).
+ */
+export function getMedicationDailyDoseLimit(med: Medication): number | null {
+  if (med.frequency === 'as_needed') return null;
+  if (med.maxDailyDose && med.maxDailyDose > 0) return med.maxDailyDose;
+  const identifiedKey = identifyDrugKey(`${med.name} ${med.genericName || ''}`);
+  const knownDrug = identifiedKey ? KNOWN_DRUGS[identifiedKey] : null;
+  const mgFactor = MG_FACTOR[normalizeUnit(med.strengthUnit)];
+  const solidInMg = SOLID_FORMS.includes(med.form) && mgFactor !== undefined;
+  if (knownDrug?.maxDailyMg && solidInMg) {
+    return knownDrug.maxDailyMg / mgFactor;
+  }
+  return null;
+}
+
 export function checkOverdose(medications: Medication[]): OverdoseWarning[] {
   const warnings: OverdoseWarning[] = [];
   // mg per day of each known active ingredient, summed over all products

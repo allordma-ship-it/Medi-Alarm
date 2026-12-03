@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications';
+import { LocalNotifications } from '@capacitor/local-notifications';
 import type { DoseLog, Medication, RingtoneOption } from '../types/medication';
 import { getStoredUserProfile } from './storage';
 import { alertOffsets, alertsPerDose, getAlertSettings, type AlertSettings } from './alertSettings';

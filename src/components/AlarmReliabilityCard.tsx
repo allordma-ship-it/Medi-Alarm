@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
-import { CheckCircle2, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, AlertTriangle, BellRing } from 'lucide-react';
 import { DoseAlarm, type AlarmStatus } from '../plugins/doseAlarm';
 
 /**
@@ -9,6 +9,7 @@ import { DoseAlarm, type AlarmStatus } from '../plugins/doseAlarm';
  */
 export const AlarmReliabilityCard: React.FC = () => {
   const [status, setStatus] = useState<AlarmStatus | null>(null);
+  const [testScheduled, setTestScheduled] = useState(false);
 
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
@@ -20,6 +21,19 @@ export const AlarmReliabilityCard: React.FC = () => {
   }, []);
 
   if (!status) return null;
+
+  const handleTestLockScreenAlarm = () => {
+    DoseAlarm.scheduleTestAlarm({
+      delaySeconds: 5,
+      title: 'تجربة منبه الدواء',
+      body: 'اختبار إضاءة الشاشة المغلقة والصوت',
+    })
+      .then(() => {
+        setTestScheduled(true);
+        setTimeout(() => setTestScheduled(false), 6000);
+      })
+      .catch(() => {});
+  };
 
   const items: Array<{ ok: boolean; critical: boolean; title: string; fix: string; open: () => Promise<void> }> = [
     {
@@ -58,7 +72,22 @@ export const AlarmReliabilityCard: React.FC = () => {
 
   return (
     <div className="p-3.5 rounded-2xl border border-line bg-chip text-xs space-y-2.5">
-      <p className="font-bold text-slate-900 dark:text-white">موثوقية التنبيهات على هذا الهاتف</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-bold text-slate-900 dark:text-white">موثوقية التنبيهات على هذا الهاتف</p>
+        <button
+          type="button"
+          onClick={handleTestLockScreenAlarm}
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold shrink-0 cursor-pointer transition-colors"
+        >
+          <BellRing className="w-3.5 h-3.5" />
+          <span>تجربة المنبه (5 ثوانٍ)</span>
+        </button>
+      </div>
+      {testScheduled && (
+        <p className="p-2.5 rounded-xl bg-teal-50 dark:bg-teal-950/40 text-teal-800 dark:text-teal-300 font-bold border border-teal-200 dark:border-teal-800">
+          ⏰ تم جدولة منبه تجريبي بعد 5 ثوانٍ — أقفل شاشة الهاتف الآن لتجربة إضاءتها تلقائياً!
+        </p>
+      )}
       {problems.length === 0 && (
         <p className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold">
           <CheckCircle2 className="w-4 h-4" />

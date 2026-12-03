@@ -1,6 +1,5 @@
 import { Capacitor } from '@capacitor/core';
 import React from 'react';
-import { Cloud, Volume2, VolumeX, Settings } from 'lucide-react';
 import type { UserProfile } from '../types/medication';
 import { AppIcon } from './AppIcon';
 import { Cloud3D, Gear3D, Speaker3D } from './Icon3D';
@@ -16,12 +15,10 @@ interface TopHeaderProps {
 }
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
-  userProfile,
   soundEnabled,
   onToggleSound,
   onOpenDriveModal,
   isDriveConnected,
-  onOpenImagePreview,
   onOpenSettings,
 }) => {
   return (

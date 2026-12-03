@@ -675,9 +675,8 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
     );
   };
 
-  const currentDateObj = new Date();
-  const dayNameStr = currentDateObj.toLocaleDateString(uiLocale(), { weekday: 'long' });
-  const dateStr = currentDateObj.toLocaleDateString(uiLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
+  const dayNameStr = currentTime.toLocaleDateString(uiLocale(), { weekday: 'long' });
+  const dateStr = currentTime.toLocaleDateString(uiLocale(), { day: 'numeric', month: 'long', year: 'numeric' });
 
   return (
     <div className="pb-safe-content">

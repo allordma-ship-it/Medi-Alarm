@@ -12,7 +12,7 @@ import {
   HardDrive 
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
-import { googleSignIn, logout, getAccessToken, initAuth } from '../services/auth';
+import { googleSignIn, logout, initAuth } from '../services/auth';
 import { saveBackupToDrive, downloadBackupFromDrive, findBackupFile, setSessionBackupPassword, getSessionBackupPassword, AUTH_EXPIRED, type DriveFileInfo } from '../services/googleDrive';
 import { buildBackupText, isEncryptedBackup, parseBackupText } from '../services/backupFile';
 import type { Medication, DoseLog, DriveBackupPayload } from '../types/medication';

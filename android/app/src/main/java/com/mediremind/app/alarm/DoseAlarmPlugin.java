@@ -83,6 +83,38 @@ public class DoseAlarmPlugin extends Plugin {
         }
     }
 
+    /** Schedules a real native lock-screen test alarm N seconds from now so the user can verify wake-up. */
+    @PluginMethod
+    public void scheduleTestAlarm(PluginCall call) {
+        Context ctx = getContext();
+        int delaySeconds = Math.max(2, call.getInt("delaySeconds", 5));
+        String title = call.getString("title", "تجربة منبه الدواء");
+        String body = call.getString("body", "الجرعة: قرص واحد — اختبار إضاءة شاشة القفل");
+        try {
+            long at = System.currentTimeMillis() + (delaySeconds * 1000L);
+            java.text.SimpleDateFormat timeFmt = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.US);
+            java.text.SimpleDateFormat dateFmt = new java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US);
+            java.util.Date d = new java.util.Date(at);
+            JSONObject alarm = new JSONObject();
+            alarm.put("id", 999901);
+            alarm.put("kind", "snooze");
+            alarm.put("at", at);
+            alarm.put("title", title);
+            alarm.put("body", body);
+            alarm.put("date", dateFmt.format(d));
+            alarm.put("time", timeFmt.format(d));
+            alarm.put("medIds", new JSONArray());
+            alarm.put("medNames", new JSONArray());
+            alarm.put("repeat", 0);
+            alarm.put("offsetMin", 0);
+            AlarmScheduler.ensureChannel(ctx);
+            AlarmScheduler.scheduleOne(ctx, alarm);
+            call.resolve();
+        } catch (JSONException e) {
+            call.reject("Failed to schedule test alarm", e);
+        }
+    }
+
     /** Actions taken from the lock screen / notification since the last call. */
     @PluginMethod
     public void consumeActions(PluginCall call) {
