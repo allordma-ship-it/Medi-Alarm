@@ -17,7 +17,12 @@ import {
   KNOWN_DRUGS_COUNT,
   INTERACTION_RULES_COUNT,
 } from '../services/drugInteractions';
-import { analyzeMedicationSafetyWithAI, type AISafetyReport } from '../services/geminiSafety';
+import { Capacitor } from '@capacitor/core';
+import {
+  analyzeMedicationSafetyWithAI,
+  setDeviceGeminiKey,
+  type AISafetyReport,
+} from '../services/geminiSafety';
 import { Capsule3D, Shield3D, Warning3D } from './Icon3D';
 
 interface SafetyAndInteractionsViewProps {
@@ -27,15 +32,17 @@ interface SafetyAndInteractionsViewProps {
 export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps> = ({
   medications,
 }) => {
-  // Test pair sandbox states
-  const [testDrugA, setTestDrugA] = useState('إيبوبروفين (Ibuprofen)');
-  const [testDrugB, setTestDrugB] = useState('أسبرين (Aspirin)');
+  // Test pair sandbox states (empty by default so the user enters their own drugs)
+  const [testDrugA, setTestDrugA] = useState('');
+  const [testDrugB, setTestDrugB] = useState('');
   const [sandboxResult, setSandboxResult] = useState<any>(null);
 
   // Gemini AI review states
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [aiReport, setAiReport] = useState<AISafetyReport | null>(null);
   const [aiError, setAiError] = useState<string | null>(null);
+  const [needsGeminiKey, setNeedsGeminiKey] = useState(false);
+  const [quickGeminiKey, setQuickGeminiKey] = useState('');
 
   // Active checks on current medications
   const activeInteractions = useMemo(() => checkInteractions(medications), [medications]);
@@ -51,17 +58,34 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
   };
 
   const handleRunAiAnalysis = async () => {
+    if (medications.length === 0) {
+      setAiError('أضف دواءً واحداً على الأقل إلى قائمة أدويتك أولاً لتشغيل التحليل الذكي.');
+      return;
+    }
     setIsAiLoading(true);
     setAiError(null);
+    setNeedsGeminiKey(false);
     try {
       const report = await analyzeMedicationSafetyWithAI(medications);
       setAiReport(report);
     } catch (err: any) {
       console.error(err);
-      setAiError(err.message || 'تعذر تشغيل الفحص الذكي حالياً.');
+      const msg = err?.message || 'تعذر تشغيل الفحص الذكي حالياً.';
+      setAiError(msg);
+      if (Capacitor.isNativePlatform() && (msg.includes('مفتاح Gemini') || msg.toLowerCase().includes('gemini key'))) {
+        setNeedsGeminiKey(true);
+      }
     } finally {
       setIsAiLoading(false);
     }
+  };
+
+  const handleSaveQuickKeyAndAnalyze = async () => {
+    if (!quickGeminiKey.trim()) return;
+    await setDeviceGeminiKey(quickGeminiKey.trim());
+    setQuickGeminiKey('');
+    setNeedsGeminiKey(false);
+    await handleRunAiAnalysis();
   };
 
   return (
@@ -97,7 +121,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
           </p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="flex items-center gap-3 shrink-0 flex-wrap">
           {totalWarningsCount === 0 ? (
             <div className="flex items-center gap-2 px-4 py-2 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 rounded-2xl text-xs font-bold">
               <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
@@ -113,7 +137,7 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
           <button
             type="button"
             onClick={handleRunAiAnalysis}
-            disabled={isAiLoading || medications.length === 0}
+            disabled={isAiLoading}
             className="flex items-center gap-2 px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-2xl text-xs font-bold shadow-xs transition-all cursor-pointer disabled:opacity-50"
           >
             {isAiLoading ? (
@@ -126,10 +150,37 @@ export const SafetyAndInteractionsView: React.FC<SafetyAndInteractionsViewProps>
         </div>
       </div>
 
-      {/* Gemini AI Error Alert (shown immediately below the button) */}
+      {/* Gemini AI Error Alert & Quick Key Setup (shown immediately below the button) */}
       {aiError && (
-        <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 text-xs sm:text-sm font-semibold border border-red-200 dark:border-red-900/60">
-          {aiError}
+        <div className="p-4 rounded-2xl bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-300 text-xs sm:text-sm font-semibold border border-red-200 dark:border-red-900/60 space-y-3">
+          <div className="flex items-center gap-2.5">
+            <Warning3D className="w-6 h-6 shrink-0" />
+            <span>{aiError}</span>
+          </div>
+          {needsGeminiKey && (
+            <div className="pt-2 border-t border-red-200/70 dark:border-red-800/60 space-y-2">
+              <p className="text-[11px] font-medium text-slate-700 dark:text-slate-300">
+                يمكنك الحصول على مفتاح مجاني من <span className="font-mono font-bold">aistudio.google.com/apikey</span> ولصقه هنا مباشرة (يُحفظ مشفّراً على جهازك فقط):
+              </p>
+              <div className="flex gap-2">
+                <input
+                  type="password"
+                  value={quickGeminiKey}
+                  onChange={e => setQuickGeminiKey(e.target.value)}
+                  placeholder="AIza..."
+                  className="flex-1 min-w-0 px-3 py-2 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+                <button
+                  type="button"
+                  onClick={handleSaveQuickKeyAndAnalyze}
+                  disabled={!quickGeminiKey.trim() || isAiLoading}
+                  className="px-4 py-2 bg-teal-600 hover:bg-teal-700 text-white rounded-xl text-xs font-bold cursor-pointer disabled:opacity-50 shrink-0"
+                >
+                  حفظ وتحليل
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       )}
 
