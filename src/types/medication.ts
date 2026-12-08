@@ -37,6 +37,7 @@ export interface Medication {
   startDate: string; // YYYY-MM-DD
   endDate?: string; // YYYY-MM-DD
   stock: number; // remaining pills/units
+  packSize?: number; // standard refill pack size (e.g. 28, 30)
   lowStockThreshold: number; // alert if <= this
   color: string; // hex or tailwind badge color
   notes?: string;
@@ -101,6 +102,7 @@ export type RingtoneOption = 'gentle' | 'chime' | 'bell' | 'pulse';
 export type AlertMethodOption = 'sound' | 'sound_vibration' | 'visual_sound' | 'notifications';
 
 export type ThemeOption = 'light' | 'dark' | 'system';
+export type FontSizeOption = 'normal' | 'large' | 'xlarge';
 
 export interface UserProfile {
   name: string;
@@ -111,7 +113,9 @@ export interface UserProfile {
   reminderIntervalMinutes: number; // interval between repeated reminders (e.g. 5, 10, 15 minutes)
   ringDurationSeconds: number; // how long chime plays (e.g. 5, 10, 15, 30 seconds)
   alarmVolume?: number; // 25 | 50 | 75 | 100 (% of max), -1 or missing = phone's alarm volume
+  defaultSnoozeMinutes?: number; // 5 | 10 | 15 | 30
   theme: ThemeOption;
+  fontSize?: FontSizeOption;
   updatedAt: string;
 }
 

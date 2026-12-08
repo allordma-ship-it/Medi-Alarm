@@ -92,6 +92,7 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
   const [times, setTimes] = useState<string[]>(['08:00', '20:00']);
   const timePickerRef = useRef<HTMLInputElement>(null);
   const [stock, setStock] = useState<number>(30);
+  const [packSize, setPackSize] = useState<number>(30);
   const [lowStockThreshold, setLowStockThreshold] = useState<number>(5);
   const [color, setColor] = useState<string>(PRESET_COLORS[0]);
   const [notes, setNotes] = useState('');
@@ -115,6 +116,7 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
       setEndDate(existingMedication.endDate || '');
       setTimes(existingMedication.times || ['08:00']);
       setStock(existingMedication.stock);
+      setPackSize(existingMedication.packSize || 30);
       setLowStockThreshold(existingMedication.lowStockThreshold);
       setColor(existingMedication.color || PRESET_COLORS[0]);
       setNotes(existingMedication.notes || '');
@@ -214,6 +216,7 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
       startDate: startDate || toLocalDateStr(),
       endDate: endDate || undefined,
       stock: Number(stock) || 0,
+      packSize: Number(packSize) > 0 ? Number(packSize) : 30,
       lowStockThreshold: Number(lowStockThreshold) || 5,
       color,
       notes: notes.trim() || undefined,
@@ -571,7 +574,7 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
             <span>المخزون والحد الأقصى الآمن</span>
           </h3>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div>
               <label className="block text-xs text-slate-700 font-bold mb-1.5">
                 الكمية الحالية المتوفرة (أقراص / عبوات)
@@ -583,6 +586,35 @@ export const AddEditMedicationPage: React.FC<AddEditMedicationPageProps> = ({
                 onChange={e => setStock(Number(e.target.value))}
                 className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
               />
+            </div>
+
+            <div>
+              <label className="block text-xs text-slate-700 font-bold mb-1.5">
+                حجم العبوة المعتاد (لإعادة التعبئة بضغطة)
+              </label>
+              <input
+                type="number"
+                min="1"
+                value={packSize}
+                onChange={e => setPackSize(Number(e.target.value))}
+                className="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono focus:outline-none focus:ring-2 focus:ring-teal-500 focus:bg-white"
+              />
+              <div className="flex items-center gap-1.5 mt-1.5">
+                {[14, 28, 30, 60].map(preset => (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setPackSize(preset)}
+                    className={`px-2 py-0.5 rounded-lg text-[11px] font-bold font-mono transition-colors cursor-pointer ${
+                      packSize === preset
+                        ? 'bg-teal-600 text-white'
+                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    }`}
+                  >
+                    {preset}
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div>

@@ -56,7 +56,9 @@ export const DEFAULT_USER_PROFILE: UserProfile = {
   reminderIntervalMinutes: 10,
   ringDurationSeconds: 15,
   alarmVolume: -1,
+  defaultSnoozeMinutes: 10,
   theme: 'light',
+  fontSize: 'normal',
   updatedAt: new Date().toISOString(),
 };
 

@@ -2,6 +2,14 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+html[data-font-scale="large"] {
+  font-size: 112%;
+}
+
+html[data-font-scale="xlarge"] {
+  font-size: 124%;
+}
+
 /* ==========================================================================
    Clinical high-contrast colour system (Notfallguru-style)
    Semantic accents → Tailwind palettes, so every existing class follows:

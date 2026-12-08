@@ -263,20 +263,33 @@ export const MedicationList: React.FC<MedicationListProps> = ({
                         <span>{med.stock} وحدة ({remainingDoses} {remainingDoses === 1 ? 'جرعة' : 'جرعات'})</span>
                       </span>
 
-                      {/* Small Quick Refill Trigger Button */}
+                      {/* One-tap full pack refill + custom refill trigger */}
                       {refillMedId !== med.id && (
-                        <button
-                          type="button"
-                          onClick={() => setRefillMedId(med.id)}
-                          className={`px-2 py-0.5 text-[11px] font-bold rounded-lg border transition-colors cursor-pointer ${
-                            isCriticalLow
-                              ? 'bg-rose-600 hover:bg-rose-700 text-white border-rose-700 shadow-2xs'
-                              : 'bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60 border-teal-200/80 dark:border-teal-800/60'
-                          }`}
-                          title="إعادة تعبئة المخزون"
-                        >
-                          + {isCriticalLow ? 'طلب وتعبئة' : 'تعبئة'}
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => onRefillStock(med.id, med.packSize || 30)}
+                            className="px-2 py-0.5 text-[11px] font-bold rounded-lg border bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 border-emerald-200/80 dark:border-emerald-800/60 transition-colors cursor-pointer"
+                            title={`إضافة عبوة كاملة (${med.packSize || 30} وحدة)`}
+                          >
+                            + عبوة ({med.packSize || 30})
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setRefillAmount(med.packSize || 30);
+                              setRefillMedId(med.id);
+                            }}
+                            className={`px-2 py-0.5 text-[11px] font-bold rounded-lg border transition-colors cursor-pointer ${
+                              isCriticalLow
+                                ? 'bg-rose-600 hover:bg-rose-700 text-white border-rose-700 shadow-2xs'
+                                : 'bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60 border-teal-200/80 dark:border-teal-800/60'
+                            }`}
+                            title="تعبئة كمية مخصصة"
+                          >
+                            {isCriticalLow ? 'تعبئة' : 'مخصّص'}
+                          </button>
+                        </>
                       )}
                     </div>
                   </div>

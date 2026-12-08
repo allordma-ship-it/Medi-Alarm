@@ -1,4 +1,4 @@
-import type { ThemeOption } from '../types/medication';
+import type { FontSizeOption, ThemeOption } from '../types/medication';
 
 let systemMediaQuery: MediaQueryList | null = null;
 let systemMediaListener: ((e: MediaQueryListEvent) => void) | null = null;
@@ -35,4 +35,17 @@ export function applyTheme(theme: ThemeOption) {
   }
 
   setDarkClass(theme === 'dark');
+}
+
+/**
+ * Apply root font scaling for readability (normal | large | xlarge).
+ */
+export function applyFontSize(fontSize?: FontSizeOption) {
+  if (typeof document === 'undefined') return;
+  const scale = fontSize || 'normal';
+  if (scale === 'normal') {
+    delete document.documentElement.dataset.fontScale;
+  } else {
+    document.documentElement.dataset.fontScale = scale;
+  }
 }

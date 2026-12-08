@@ -11,6 +11,7 @@ interface AlarmBannerProps {
   ringSeconds: number;
   vibrate: boolean;
   ringKey: string;
+  defaultSnoozeMinutes?: number;
   onTake: (medId: string, time: string) => void;
   onSnooze: (medId: string, time: string, minutes?: number) => void;
   onMute: () => void;
@@ -28,6 +29,7 @@ export const AlarmBanner: React.FC<AlarmBannerProps> = ({
   ringSeconds,
   vibrate,
   ringKey,
+  defaultSnoozeMinutes = 10,
   onTake,
   onSnooze,
   onMute,
@@ -95,10 +97,10 @@ export const AlarmBanner: React.FC<AlarmBannerProps> = ({
           </button>
           <button
             type="button"
-            onClick={() => onSnooze(medication.id, scheduledTime, 10)}
+            onClick={() => onSnooze(medication.id, scheduledTime, defaultSnoozeMinutes)}
             className="px-4 py-2.5 border border-slate-300 dark:border-line text-muted hover:bg-chip rounded-2xl font-bold text-sm cursor-pointer"
           >
-            تأجيل 10 دقائق
+            تأجيل {defaultSnoozeMinutes} {defaultSnoozeMinutes <= 10 ? 'دقائق' : 'دقيقة'}
           </button>
         </div>
       </div>

@@ -21,7 +21,7 @@ import { DoseAlarm, type AlarmAction } from './plugins/doseAlarm';
 import { syncStockReminders } from './services/stockReminders';
 import { initNativeNotifications, syncNativeReminders, scheduleNativeSnooze, cancelNativeSnooze } from './services/nativeNotifications';
 import { soundService } from './services/sound';
-import { applyTheme } from './services/theme';
+import { applyTheme, applyFontSize } from './services/theme';
 import { toLocalDateStr, isScheduledOn } from './utils/date';
 import { checkInteractions, checkOverdose, checkDuplicates } from './services/drugInteractions';
 import { TopHeader } from './components/TopHeader';
@@ -63,12 +63,13 @@ export default function App() {
   // Full-screen mobile alarm state
   const [alarmDose, setAlarmDose] = useState<{ medication: Medication; scheduledTime: string; scheduledDate: string } | null>(null);
   const [snoozeToast, setSnoozeToast] = useState<{ message: string } | null>(null);
-  const [undoToast, setUndoToast] = useState<{ logId: string; message: string } | null>(null);
+  const [undoToast, setUndoToast] = useState<{ logIds: string[]; message: string } | null>(null);
   const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const showUndoToast = (logId: string, message: string) => {
+  const showUndoToast = (logIds: string | string[], message: string) => {
+    const ids = Array.isArray(logIds) ? logIds : [logIds];
     if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
-    setUndoToast({ logId, message });
+    setUndoToast({ logIds: ids, message });
     undoTimerRef.current = setTimeout(() => {
       setUndoToast(null);
       undoTimerRef.current = null;
@@ -84,6 +85,7 @@ export default function App() {
     setDoseLogs(loadedLogs);
     setUserProfile(loadedProfile);
     applyTheme(loadedProfile.theme || 'light');
+    applyFontSize(loadedProfile.fontSize || 'normal');
 
     // Auth listener for Drive connection indicator
     const unsubscribe = initAuth(
@@ -501,33 +503,86 @@ export default function App() {
     showUndoToast(newLog.id, `تم تخطي جرعة "${med.name}"`);
   };
 
-  const handleUndoDose = (logId: string) => {
-    const logToUndo = doseLogs.find(l => l.id === logId);
-    if (!logToUndo) return;
+  const handleTakeGroup = (items: Array<{ medicationId: string; scheduledTime: string }>, dateOverride?: string) => {
+    if (items.length === 0) return;
+    const targetDate = dateOverride || toLocalDateStr();
+    const nowIso = new Date().toISOString();
+    const newLogs: DoseLog[] = [];
+    const stockDeductions = new Map<string, number>();
 
-    // If it was taken, restore the medicine stock
-    if (logToUndo.status === 'taken') {
-      const med = medications.find(m => m.id === logToUndo.medicationId);
-      if (med) {
-        const updatedMeds = medications.map(m =>
-          m.id === med.id ? { ...m, stock: m.stock + m.doseCount } : m
-        );
-        setMedications(updatedMeds);
-        saveStoredMedications(updatedMeds);
+    items.forEach((item, idx) => {
+      const med = medications.find(m => m.id === item.medicationId);
+      if (!med) return;
+      cancelNativeSnooze(item.medicationId, targetDate, item.scheduledTime);
+      newLogs.push({
+        id: `log-${Date.now()}-${idx}`,
+        medicationId: item.medicationId,
+        medicationName: med.name,
+        scheduledDate: targetDate,
+        scheduledTime: item.scheduledTime,
+        takenAt: nowIso,
+        status: 'taken',
+        dosageTaken: `${med.doseCount} × ${med.strengthAmount} ${med.strengthUnit}`,
+      });
+      stockDeductions.set(med.id, (stockDeductions.get(med.id) || 0) + (med.doseCount || 1));
+    });
+
+    if (newLogs.length === 0) return;
+
+    const updatedLogs = [...newLogs, ...doseLogs];
+    setDoseLogs(updatedLogs);
+    saveStoredDoseLogs(updatedLogs);
+
+    const updatedMeds = medications.map(m => {
+      const deduct = stockDeductions.get(m.id);
+      if (!deduct) return m;
+      return { ...m, stock: Math.max(0, m.stock - deduct) };
+    });
+    setMedications(updatedMeds);
+    saveStoredMedications(updatedMeds);
+
+    showUndoToast(
+      newLogs.map(l => l.id),
+      `تم تسجيل تناول ${newLogs.length} أدوية معاً`
+    );
+  };
+
+  const handleUndoDoses = (logIds: string[]) => {
+    const idSet = new Set(logIds);
+    const logsToUndo = doseLogs.filter(l => idSet.has(l.id));
+    if (logsToUndo.length === 0) return;
+
+    // Restore stock for any taken logs being undone
+    const restoreMap = new Map<string, number>();
+    for (const l of logsToUndo) {
+      if (l.status === 'taken') {
+        const med = medications.find(m => m.id === l.medicationId);
+        if (med) {
+          restoreMap.set(med.id, (restoreMap.get(med.id) || 0) + (med.doseCount || 1));
+        }
       }
     }
 
-    const updatedLogs = doseLogs.filter(l => l.id !== logId);
+    if (restoreMap.size > 0) {
+      const updatedMeds = medications.map(m => {
+        const add = restoreMap.get(m.id);
+        return add ? { ...m, stock: m.stock + add } : m;
+      });
+      setMedications(updatedMeds);
+      saveStoredMedications(updatedMeds);
+    }
+
+    const updatedLogs = doseLogs.filter(l => !idSet.has(l.id));
     setDoseLogs(updatedLogs);
     saveStoredDoseLogs(updatedLogs);
-    if (undoToast?.logId === logId) {
+    if (undoToast && undoToast.logIds.some(id => idSet.has(id))) {
       if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
       setUndoToast(null);
     }
   };
 
   const handleDeleteLog = (logId: string) => {
-    handleUndoDose(logId);
+    handleUndoDoses([logId]);
   };
 
   // Alarm action handlers
@@ -631,6 +686,7 @@ export default function App() {
     setUserProfile(updatedProfile);
     saveStoredUserProfile(updatedProfile);
     applyTheme(updatedProfile.theme || 'light');
+    applyFontSize(updatedProfile.fontSize || 'normal');
   };
 
   // Open Image Preview only (not opening account)
@@ -680,7 +736,7 @@ export default function App() {
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => handleUndoDose(undoToast.logId)}
+              onClick={() => handleUndoDoses(undoToast.logIds)}
               className="px-3 py-1.5 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 text-xs font-black transition-colors cursor-pointer"
             >
               تراجع
@@ -732,8 +788,10 @@ export default function App() {
                 medications={medications}
                 doseLogs={doseLogs}
                 onTakeDose={handleTakeDose}
+                onTakeGroup={handleTakeGroup}
                 onSkipDose={handleSkipDose}
                 onGoToMedications={() => setActiveTab('medications')}
+                onAddMedication={handleOpenAddMedication}
                 onRefillStock={handleRefillStock}
                 userProfile={userProfile}
                 soundEnabled={soundEnabled}
@@ -808,6 +866,7 @@ export default function App() {
           ringSeconds={alertSettings.ringSeconds}
           vibrate={alertSettings.vibrate}
           ringKey={String(alarmSerial)}
+          defaultSnoozeMinutes={userProfile.defaultSnoozeMinutes ?? 10}
           onTake={handleAlarmTake}
           onSnooze={handleAlarmSnooze}
           onMute={handleAlarmMute}
@@ -821,6 +880,7 @@ export default function App() {
           ringSeconds={alertSettings.ringSeconds}
           vibrate={alertSettings.vibrate}
           ringKey={String(alarmSerial)}
+          defaultSnoozeMinutes={userProfile.defaultSnoozeMinutes ?? 10}
           onTake={handleAlarmTake}
           onSnooze={handleAlarmSnooze}
           onMute={handleAlarmMute}

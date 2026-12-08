@@ -12,6 +12,7 @@ interface FullScreenAlarmModalProps {
   ringSeconds: number;
   vibrate: boolean;
   ringKey: string;
+  defaultSnoozeMinutes?: number;
   onTake: (medId: string, time: string) => void;
   onSnooze: (medId: string, time: string, minutes?: number) => void;
   onMute: () => void;
@@ -32,16 +33,20 @@ export const FullScreenAlarmModal: React.FC<FullScreenAlarmModalProps> = ({
   ringSeconds,
   vibrate,
   ringKey,
+  defaultSnoozeMinutes = 10,
   onTake,
   onSnooze,
   onMute,
 }) => {
-  const [selectedSnoozeMinutes, setSelectedSnoozeMinutes] = useState<number>(10);
+  const [selectedSnoozeMinutes, setSelectedSnoozeMinutes] = useState<number>(defaultSnoozeMinutes);
   const [isMuted, setIsMuted] = useState(false);
 
   useEffect(() => {
-    if (!isOpen) setIsMuted(false);
-  }, [isOpen]);
+    if (!isOpen) {
+      setIsMuted(false);
+      setSelectedSnoozeMinutes(defaultSnoozeMinutes);
+    }
+  }, [isOpen, defaultSnoozeMinutes]);
 
   useAlarmRinging(isOpen && !!medication, ringtone, ringSeconds, vibrate, isMuted, ringKey);
 
