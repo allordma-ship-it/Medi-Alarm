@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { buildDoctorReportHtml, computeAdherence } from '../services/doctorReport';
-import type { DoseLog, Medication } from '../types/medication';
+import { buildDailyFamilySummaryText, buildDoctorReportHtml, computeAdherence } from '../services/doctorReport';
+import type { DoseLog, Medication, VitalReading } from '../types/medication';
 
 const med: Medication = {
   id: 'a', name: 'Warfarin <b>', form: 'tablet', strengthAmount: 5, strengthUnit: 'ملغ', doseCount: 1,
@@ -28,5 +28,15 @@ describe('doctor report', () => {
     const html = buildDoctorReportHtml([med], [], 30, now);
     expect(html).toContain('Warfarin &lt;b&gt;');
     expect(html).not.toContain('Warfarin <b>');
+  });
+  it('includes vital signs in PDF report and daily family summary', () => {
+    const vitals: VitalReading[] = [
+      { id: 'v1', type: 'blood_pressure', value: 120, secondaryValue: 80, unit: 'mmHg', date: '2026-11-26', recordedAt: '2026-11-26T09:00:00Z' },
+    ];
+    const html = buildDoctorReportHtml([med], [log('2026-11-26', '08:00', 'taken')], 30, now, vitals);
+    expect(html).toContain('120/80 mmHg');
+    const summary = buildDailyFamilySummaryText([med], [log('2026-11-26', '08:00', 'taken')], vitals, '2026-11-26');
+    expect(summary).toContain('120/80 mmHg');
+    expect(summary).toContain('Warfarin');
   });
 });

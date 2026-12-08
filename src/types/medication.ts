@@ -88,6 +88,19 @@ export interface OverdoseWarning {
   kind?: 'overdose' | 'combined' | 'duplicate' | 'units';
 }
 
+export type VitalType = 'blood_pressure' | 'blood_sugar' | 'weight' | 'heart_rate' | 'oxygen';
+
+export interface VitalReading {
+  id: string;
+  type: VitalType;
+  value: number; // systolic for BP, or primary reading
+  secondaryValue?: number; // diastolic for BP
+  unit: string;
+  date: string; // YYYY-MM-DD
+  recordedAt: string; // ISO timestamp
+  notes?: string;
+}
+
 export interface DriveBackupPayload {
   version: number;
   exportedAt: string;
@@ -96,6 +109,7 @@ export interface DriveBackupPayload {
   medications: Medication[];
   doseLogs: DoseLog[];
   userProfile?: UserProfile;
+  vitals?: VitalReading[];
 }
 
 export type RingtoneOption = 'gentle' | 'chime' | 'bell' | 'pulse';

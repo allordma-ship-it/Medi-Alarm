@@ -1,7 +1,8 @@
-import type { DoseLog, Medication, UserProfile } from '../types/medication';
+import type { DoseLog, Medication, UserProfile, VitalReading } from '../types/medication';
 
 const MEDS_STORAGE_KEY = 'mediremind_medications_v1';
 const LOGS_STORAGE_KEY = 'mediremind_doselogs_v1';
+const VITALS_STORAGE_KEY = 'mediremind_vitals_v1';
 
 export function getStoredMedications(): Medication[] {
   try {
@@ -40,6 +41,25 @@ export function saveStoredDoseLogs(logs: DoseLog[]): void {
     localStorage.setItem(LOGS_STORAGE_KEY, JSON.stringify(logs));
   } catch (e) {
     console.error('Failed to save dose logs', e);
+  }
+}
+
+export function getStoredVitals(): VitalReading[] {
+  try {
+    const raw = localStorage.getItem(VITALS_STORAGE_KEY);
+    if (!raw) return [];
+    return JSON.parse(raw);
+  } catch (e) {
+    console.error('Failed to load vitals from storage', e);
+    return [];
+  }
+}
+
+export function saveStoredVitals(vitals: VitalReading[]): void {
+  try {
+    localStorage.setItem(VITALS_STORAGE_KEY, JSON.stringify(vitals));
+  } catch (e) {
+    console.error('Failed to save vitals', e);
   }
 }
 

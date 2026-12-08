@@ -1,5 +1,5 @@
 import { Capacitor } from '@capacitor/core';
-import type { DoseLog, DriveBackupPayload, Medication, UserProfile } from '../types/medication';
+import type { DoseLog, DriveBackupPayload, Medication, UserProfile, VitalReading } from '../types/medication';
 
 /**
  * Backup file: export all medications + dose log to a JSON file the user can
@@ -36,7 +36,8 @@ export async function buildBackupText(
   medications: Medication[],
   doseLogs: DoseLog[],
   password?: string,
-  userProfile?: UserProfile
+  userProfile?: UserProfile,
+  vitals?: VitalReading[]
 ): Promise<string> {
   const payload: DriveBackupPayload = {
     version: 1,
@@ -45,6 +46,7 @@ export async function buildBackupText(
     medications,
     doseLogs,
     ...(userProfile ? { userProfile } : {}),
+    ...(vitals && vitals.length > 0 ? { vitals } : {}),
   };
   const json = JSON.stringify(payload);
   if (!password) return json;

@@ -5,14 +5,16 @@
 
 import React, { useState, useEffect, useMemo, useRef, lazy, Suspense } from 'react';
 import { Capacitor, SystemBars, SystemBarsStyle } from '@capacitor/core';
-import type { Medication, DoseLog, UserProfile } from './types/medication';
+import type { Medication, DoseLog, UserProfile, VitalReading } from './types/medication';
 import { 
   getStoredMedications, 
   saveStoredMedications, 
   getStoredDoseLogs, 
   saveStoredDoseLogs,
   getStoredUserProfile,
-  saveStoredUserProfile
+  saveStoredUserProfile,
+  getStoredVitals,
+  saveStoredVitals
 } from './services/storage';
 import { initAuth } from './services/auth';
 import { saveBackupToDrive, getSessionBackupPassword, AUTH_EXPIRED } from './services/googleDrive';
@@ -44,6 +46,7 @@ import { tr } from './i18n';
 export default function App() {
   const [medications, setMedications] = useState<Medication[]>([]);
   const [doseLogs, setDoseLogs] = useState<DoseLog[]>([]);
+  const [vitals, setVitals] = useState<VitalReading[]>([]);
   const [userProfile, setUserProfile] = useState<UserProfile>(getStoredUserProfile());
   const [activeTab, setActiveTab] = useState<MainTab>('today');
   const [soundEnabled, setSoundEnabled] = useState(true);
@@ -80,9 +83,11 @@ export default function App() {
   useEffect(() => {
     const loadedMeds = getStoredMedications();
     const loadedLogs = getStoredDoseLogs();
+    const loadedVitals = getStoredVitals();
     const loadedProfile = getStoredUserProfile();
     setMedications(loadedMeds);
     setDoseLogs(loadedLogs);
+    setVitals(loadedVitals);
     setUserProfile(loadedProfile);
     applyTheme(loadedProfile.theme || 'light');
     applyFontSize(loadedProfile.fontSize || 'normal');
@@ -330,14 +335,14 @@ export default function App() {
       const password = getSessionBackupPassword();
       if (!password) return;
       try {
-        await saveBackupToDrive(await buildBackupText(medications, doseLogs, password, userProfile));
+        await saveBackupToDrive(await buildBackupText(medications, doseLogs, password, userProfile, vitals));
       } catch (e) {
         if ((e as Error).message === AUTH_EXPIRED) setIsDriveConnected(false);
         console.warn('Auto backup to Google Drive failed');
       }
     }, 10000);
     return () => clearTimeout(t);
-  }, [medications, doseLogs, userProfile, isDriveConnected]);
+  }, [medications, doseLogs, userProfile, vitals, isDriveConnected]);
 
   // Pages without their own header still need room for the Android status bar
   const hasOwnTopHeader = activeTab !== 'account' && !(activeTab === 'today' && isMedicationPageOpen);
@@ -695,14 +700,35 @@ export default function App() {
     setIsImagePreviewOpen(true);
   };
 
+  const handleAddVital = (reading: VitalReading) => {
+    const updated = [reading, ...vitals];
+    setVitals(updated);
+    saveStoredVitals(updated);
+  };
+
+  const handleDeleteVital = (id: string) => {
+    const updated = vitals.filter(v => v.id !== id);
+    setVitals(updated);
+    saveStoredVitals(updated);
+  };
+
   // Handle restore from Google Drive or local backup file
-  const handleRestoreData = (newMeds: Medication[], newLogs: DoseLog[], restoredProfile?: UserProfile) => {
+  const handleRestoreData = (
+    newMeds: Medication[],
+    newLogs: DoseLog[],
+    restoredProfile?: UserProfile,
+    restoredVitals?: VitalReading[]
+  ) => {
     setMedications(newMeds);
     saveStoredMedications(newMeds);
     setDoseLogs(newLogs);
     saveStoredDoseLogs(newLogs);
     if (restoredProfile) {
       handleSaveProfile(restoredProfile);
+    }
+    if (restoredVitals) {
+      setVitals(restoredVitals);
+      saveStoredVitals(restoredVitals);
     }
   };
 
@@ -807,7 +833,10 @@ export default function App() {
               <HistoryTracker
                 medications={medications}
                 doseLogs={doseLogs}
+                vitals={vitals}
                 onDeleteLog={handleDeleteLog}
+                onAddVital={handleAddVital}
+                onDeleteVital={handleDeleteVital}
               />
             )}
 
@@ -830,6 +859,7 @@ export default function App() {
                 userProfile={userProfile}
                 medications={medications}
                 doseLogs={doseLogs}
+                vitals={vitals}
                 onRestoreData={handleRestoreData}
                 onSaveProfile={handleSaveProfile}
                 onOpenDriveModal={() => setIsDriveModalOpen(true)}
@@ -902,6 +932,7 @@ export default function App() {
         medications={medications}
         doseLogs={doseLogs}
         userProfile={userProfile}
+        vitals={vitals}
         onRestoreData={handleRestoreData}
       />
 

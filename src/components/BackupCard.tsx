@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { Download, Lock, Upload } from 'lucide-react';
-import type { DoseLog, Medication, UserProfile } from '../types/medication';
+import type { DoseLog, Medication, UserProfile, VitalReading } from '../types/medication';
 import { buildBackupText, isEncryptedBackup, parseBackupText, saveBackupFile } from '../services/backupFile';
 import { toLocalDateStr } from '../utils/date';
 
@@ -8,14 +8,15 @@ interface BackupCardProps {
   medications: Medication[];
   doseLogs: DoseLog[];
   userProfile?: UserProfile;
-  onRestore: (medications: Medication[], doseLogs: DoseLog[], userProfile?: UserProfile) => void;
+  vitals?: VitalReading[];
+  onRestore: (medications: Medication[], doseLogs: DoseLog[], userProfile?: UserProfile, vitals?: VitalReading[]) => void;
 }
 
 /**
  * Backup without a Google account: export everything to a file (optionally
  * password-protected) and send it anywhere; import it again on any phone.
  */
-export const BackupCard: React.FC<BackupCardProps> = ({ medications, doseLogs, userProfile, onRestore }) => {
+export const BackupCard: React.FC<BackupCardProps> = ({ medications, doseLogs, userProfile, vitals, onRestore }) => {
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [pendingFile, setPendingFile] = useState<string | null>(null); // encrypted file waiting for its password
@@ -31,7 +32,7 @@ export const BackupCard: React.FC<BackupCardProps> = ({ medications, doseLogs, u
     setBusy(true);
     setMessage(null);
     try {
-      const text = await buildBackupText(medications, doseLogs, password || undefined, userProfile);
+      const text = await buildBackupText(medications, doseLogs, password || undefined, userProfile, vitals);
       await saveBackupFile(text, `medication-alarm-backup-${toLocalDateStr()}.json`);
       setMessage({ ok: true, text: password ? 'تم إنشاء نسخة احتياطية محمية بكلمة مرور.' : 'تم إنشاء النسخة الاحتياطية.' });
     } catch (e) {
@@ -51,7 +52,7 @@ export const BackupCard: React.FC<BackupCardProps> = ({ medications, doseLogs, u
         `سيتم استبدال البيانات الحالية بالنسخة الاحتياطية (${data.medications.length} دواء و ${data.doseLogs.length} سجل جرعات). متابعة؟`
       );
       if (!ok) return;
-      onRestore(data.medications, data.doseLogs, data.userProfile);
+      onRestore(data.medications, data.doseLogs, data.userProfile, data.vitals);
       setPendingFile(null);
       setImportPassword('');
       setMessage({ ok: true, text: 'تمت استعادة البيانات بنجاح.' });

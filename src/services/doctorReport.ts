@@ -1,8 +1,22 @@
 import { Capacitor } from '@capacitor/core';
-import type { DoseLog, Medication } from '../types/medication';
+import type { DoseLog, Medication, VitalReading, VitalType } from '../types/medication';
 import { DoseAlarm } from '../plugins/doseAlarm';
 import { daysAgoStr, isScheduledOn, toLocalDateStr } from '../utils/date';
 import { isEnglish, tr, uiLocale } from '../i18n';
+
+const VITAL_LABELS: Record<VitalType, string> = {
+  blood_pressure: 'ضغط الدم',
+  blood_sugar: 'سكر الدم',
+  weight: 'الوزن',
+  heart_rate: 'نبض القلب',
+  oxygen: 'أكسجين الدم (SpO2)',
+};
+
+function formatVital(v: VitalReading): string {
+  return v.type === 'blood_pressure' && v.secondaryValue !== undefined
+    ? `${v.value}/${v.secondaryValue} ${v.unit}`
+    : `${v.value} ${v.unit}`;
+}
 
 /**
  * Adherence report for the doctor, as a self-contained printable HTML page
@@ -59,7 +73,13 @@ export function computeAdherence(medications: Medication[], logs: DoseLog[], day
 const esc = (s: unknown) =>
   String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
-export function buildDoctorReportHtml(medications: Medication[], logs: DoseLog[], days = 30, now = new Date()): string {
+export function buildDoctorReportHtml(
+  medications: Medication[],
+  logs: DoseLog[],
+  days = 30,
+  now = new Date(),
+  vitals: VitalReading[] = []
+): string {
   const rtl = !isEnglish();
   const from = daysAgoStr(days - 1, now);
   const fmtDate = (ymd: string) => {
@@ -70,6 +90,9 @@ export function buildDoctorReportHtml(medications: Medication[], logs: DoseLog[]
   const periodLogs = logs
     .filter(l => l.scheduledDate >= from)
     .sort((a, b) => (b.scheduledDate + b.scheduledTime).localeCompare(a.scheduledDate + a.scheduledTime));
+  const periodVitals = vitals
+    .filter(v => v.date >= from)
+    .sort((a, b) => b.recordedAt.localeCompare(a.recordedAt));
   const status = (l: DoseLog) => tr(l.status === 'taken' ? 'تم التناول' : l.status === 'skipped' ? 'تم التخطي' : 'فائتة');
   // Overall adherence: scheduled medications only ("as needed" has no target)
   const totals = rows
@@ -131,6 +154,20 @@ export function buildDoctorReportHtml(medications: Medication[], logs: DoseLog[]
       .join('')}
   </table>
 
+  ${
+    periodVitals.length > 0
+      ? `<h2>${esc(tr('القياسات الحيوية'))}</h2>
+  <table>
+    <tr><th>${esc(tr('التاريخ'))}</th><th>${esc(tr('القياس'))}</th><th>${esc(tr('القيمة'))}</th><th>${esc(tr('ملاحظات'))}</th></tr>
+    ${periodVitals
+      .map(
+        v => `<tr><td>${esc(fmtDate(v.date))}</td><td>${esc(tr(VITAL_LABELS[v.type]))}</td><td><b>${esc(formatVital(v))}</b></td><td>${esc(v.notes || '')}</td></tr>`
+      )
+      .join('')}
+  </table>`
+      : ''
+  }
+
   <h2>${esc(tr('سجل الجرعات'))}</h2>
   ${
     periodLogs.length === 0
@@ -153,8 +190,13 @@ export function buildDoctorReportHtml(medications: Medication[], logs: DoseLog[]
 }
 
 /** Opens the print dialog for the report: Android → print / "Save as PDF"; browser → print window. */
-export async function printDoctorReport(medications: Medication[], logs: DoseLog[], days = 30): Promise<void> {
-  const html = buildDoctorReportHtml(medications, logs, days);
+export async function printDoctorReport(
+  medications: Medication[],
+  logs: DoseLog[],
+  days = 30,
+  vitals: VitalReading[] = []
+): Promise<void> {
+  const html = buildDoctorReportHtml(medications, logs, days, new Date(), vitals);
   const jobName = `medication-report-${toLocalDateStr()}`;
   if (Capacitor.isNativePlatform()) {
     await DoseAlarm.printHtml({ html, jobName });
@@ -166,4 +208,69 @@ export async function printDoctorReport(medications: Medication[], logs: DoseLog
   w.document.write(html);
   w.document.close();
   setTimeout(() => w.print(), 600);
+}
+
+/** Builds a concise, human-readable daily summary for sharing with family via WhatsApp/Messages. */
+export function buildDailyFamilySummaryText(
+  medications: Medication[],
+  logs: DoseLog[],
+  vitals: VitalReading[] = [],
+  dateStr = toLocalDateStr()
+): string {
+  const scheduled = medications.reduce((sum, m) => (isScheduledOn(m, dateStr) ? sum + m.times.length : sum), 0);
+  const todayLogs = logs.filter(l => l.scheduledDate === dateStr);
+  const taken = todayLogs.filter(l => l.status === 'taken');
+  const skipped = todayLogs.filter(l => l.status === 'skipped');
+  const todayVitals = vitals.filter(v => v.date === dateStr);
+
+  const lines: string[] = [
+    `💊 ملخص الأدوية اليومي (${dateStr})`,
+    `✅ تم تناول: ${taken.length} من ${scheduled} جرعة مجدولة`,
+  ];
+
+  if (skipped.length > 0) {
+    lines.push(`⏭️ تم تخطي: ${skipped.length} جرعة`);
+  }
+
+  if (taken.length > 0) {
+    lines.push('', 'الأدوية التي تم تناولها:');
+    for (const l of taken) {
+      lines.push(`• ${l.medicationName} (${l.scheduledTime})`);
+    }
+  }
+
+  if (todayVitals.length > 0) {
+    lines.push('', '❤️ القياسات الحيوية اليوم:');
+    for (const v of todayVitals) {
+      lines.push(`• ${VITAL_LABELS[v.type]}: ${formatVital(v)}${v.notes ? ` (${v.notes})` : ''}`);
+    }
+  }
+
+  return lines.join('\n');
+}
+
+/** Shares the daily family summary via Android native Share sheet or Web Share / clipboard. */
+export async function shareDailyFamilySummary(
+  medications: Medication[],
+  logs: DoseLog[],
+  vitals: VitalReading[] = []
+): Promise<'shared' | 'copied'> {
+  const text = buildDailyFamilySummaryText(medications, logs, vitals);
+  if (Capacitor.isNativePlatform()) {
+    const { Share } = await import('@capacitor/share');
+    await Share.share({
+      title: 'ملخص الأدوية اليومي',
+      text,
+    });
+    return 'shared';
+  }
+  if (typeof navigator !== 'undefined' && navigator.share) {
+    await navigator.share({ title: 'ملخص الأدوية اليومي', text });
+    return 'shared';
+  }
+  if (typeof navigator !== 'undefined' && navigator.clipboard) {
+    await navigator.clipboard.writeText(text);
+    return 'copied';
+  }
+  return 'copied';
 }

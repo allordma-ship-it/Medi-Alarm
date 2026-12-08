@@ -150,7 +150,6 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
   onOpenSettings,
 }) => {
   const [selectedPeriod, setSelectedPeriod] = useState<'all' | 'morning' | 'afternoon' | 'evening' | 'night'>('all');
-  const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
   const [skipModalItem, setSkipModalItem] = useState<{ medId: string; time: string; medName: string } | null>(null);
   const [skipReason, setSkipReason] = useState('أمر الطبيب / استشارة صيدلي');
   const [copiedMedId, setCopiedMedId] = useState<string | null>(null);
@@ -211,40 +210,6 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
 
   // Derived from the ticking clock so the schedule rolls over correctly at midnight
   const todayStr = toLocalDateStr(currentTime);
-  const activeDateStr = selectedDateStr || todayStr;
-  const isViewingToday = activeDateStr === todayStr;
-
-  // Weekly calendar strip: 5 past days + today + tomorrow
-  const weekDays = useMemo(() => {
-    const offsets = [-5, -4, -3, -2, -1, 0, 1];
-    return offsets.map(offset => {
-      const d = new Date(currentTime);
-      d.setDate(d.getDate() + offset);
-      const dateKey = toLocalDateStr(d);
-      const scheduledCount = medications.reduce(
-        (sum, m) => (isScheduledOn(m, dateKey) ? sum + m.times.length : sum),
-        0
-      );
-      const takenCount = doseLogs.filter(
-        l => l.scheduledDate === dateKey && l.status === 'taken'
-      ).length;
-      const status: 'done' | 'partial' | 'none' =
-        scheduledCount === 0
-          ? 'none'
-          : takenCount >= scheduledCount
-          ? 'done'
-          : takenCount > 0
-          ? 'partial'
-          : 'none';
-      return {
-        dateKey,
-        dayNum: d.getDate(),
-        weekdayShort: d.toLocaleDateString(uiLocale(), { weekday: 'short' }),
-        isToday: offset === 0,
-        status,
-      };
-    });
-  }, [currentTime, medications, doseLogs]);
 
   const currentTotalSeconds = useMemo(() => {
     return currentTime.getHours() * 3600 + currentTime.getMinutes() * 60 + currentTime.getSeconds();
@@ -257,12 +222,12 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
   const asNeededMeds = useMemo(
     () =>
       medications.filter(
-        m => m.frequency === 'as_needed' && (!m.startDate || activeDateStr >= m.startDate) && (!m.endDate || activeDateStr <= m.endDate)
+        m => m.frequency === 'as_needed' && (!m.startDate || todayStr >= m.startDate) && (!m.endDate || todayStr <= m.endDate)
       ),
-    [medications, activeDateStr]
+    [medications, todayStr]
   );
 
-  // Compute all scheduled slots for the active day based on active medications
+  // Compute all scheduled slots for today based on active medications
   const allTodaySlots = useMemo(() => {
     const rawSlots: Array<{
       medication: Medication;
@@ -282,10 +247,10 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
 
     for (const med of medications) {
       // "As needed" medications have no fixed times, so they never appear as due/overdue
-      if (!isScheduledOn(med, activeDateStr)) continue;
+      if (!isScheduledOn(med, todayStr)) continue;
       for (const time of med.times) {
         const existingLog = doseLogs.find(
-          l => l.medicationId === med.id && l.scheduledDate === activeDateStr && l.scheduledTime === time
+          l => l.medicationId === med.id && l.scheduledDate === todayStr && l.scheduledTime === time
         );
 
         const [hStr, mStr] = time.split(':');
@@ -383,7 +348,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
         isApproaching,
       };
     });
-  }, [medications, doseLogs, activeDateStr, currentTotalSeconds, currentTimeStr]);
+  }, [medications, doseLogs, todayStr, currentTotalSeconds, currentTimeStr]);
 
   // Weekly Adherence calculation
   const { weeklyAdherence, weeklyDosesTaken, weeklyDosesTotal } = useMemo(() => {
@@ -850,58 +815,6 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
       {/* Main Schedule Container */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4 pt-3 sm:pt-4">
 
-      {/* Weekly Calendar Strip (5 past days + today + tomorrow) */}
-      <div className="bg-surface rounded-2xl p-2.5 border border-line shadow-2xs space-y-2">
-        <div className="grid grid-cols-7 gap-1 sm:gap-2">
-          {weekDays.map(day => {
-            const isSelected = day.dateKey === activeDateStr;
-            return (
-              <button
-                key={day.dateKey}
-                type="button"
-                onClick={() => setSelectedDateStr(day.isToday ? null : day.dateKey)}
-                className={`flex flex-col items-center justify-center py-1.5 px-1 rounded-xl transition-all cursor-pointer ${
-                  isSelected
-                    ? 'bg-teal-600 text-white shadow-sm'
-                    : day.isToday
-                    ? 'bg-teal-50 dark:bg-teal-950/50 text-teal-800 dark:text-teal-300 border border-teal-200 dark:border-teal-800'
-                    : 'text-slate-600 dark:text-slate-300 hover:bg-chip'
-                }`}
-              >
-                <span className={`text-[10px] font-bold truncate ${isSelected ? 'text-teal-100' : 'text-muted'}`}>
-                  {day.weekdayShort}
-                </span>
-                <span className="text-sm font-black font-mono leading-tight mt-0.5">{day.dayNum}</span>
-                <span
-                  className={`w-1.5 h-1.5 rounded-full mt-1 ${
-                    day.status === 'done'
-                      ? isSelected ? 'bg-emerald-200' : 'bg-emerald-500'
-                      : day.status === 'partial'
-                      ? isSelected ? 'bg-amber-200' : 'bg-amber-500'
-                      : 'bg-transparent'
-                  }`}
-                />
-              </button>
-            );
-          })}
-        </div>
-
-        {!isViewingToday && (
-          <div className="flex items-center justify-between px-2 pt-1.5 border-t border-line text-xs">
-            <span className="font-bold text-slate-600 dark:text-slate-300">
-              عرض جدول يوم: <span className="font-mono text-teal-700 dark:text-teal-300">{activeDateStr}</span>
-            </span>
-            <button
-              type="button"
-              onClick={() => setSelectedDateStr(null)}
-              className="px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/50 text-teal-700 dark:text-teal-300 font-bold text-[11px] hover:bg-teal-100 cursor-pointer"
-            >
-              العودة لليوم
-            </button>
-          </div>
-        )}
-      </div>
-
       {/* Smart Low-Stock Reminder Card (< 3 doses remaining) */}
       {lowStockMeds.length > 0 && (
         <div className="relative overflow-hidden bg-surface rounded-3xl p-4 sm:p-5 ps-5 sm:ps-6 border border-line border-s-4 border-s-overdue shadow-[0_2px_6px_rgba(15,23,42,0.06)] space-y-3 animate-in fade-in duration-300">
@@ -1178,7 +1091,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
                                   onClick={() =>
                                     onTakeGroup(
                                       groupSlots.map(s => ({ medicationId: s.medication.id, scheduledTime: s.time })),
-                                      activeDateStr
+                                      todayStr
                                     )
                                   }
                                   className="px-3 py-1.5 rounded-xl bg-action hover:bg-action-hover text-white text-xs font-black flex items-center gap-1.5 shadow-xs active:scale-95 transition-all cursor-pointer shrink-0"
@@ -1210,7 +1123,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
             {asNeededMeds.map(med => {
               const takenToday = doseLogs.filter(
-                l => l.medicationId === med.id && l.scheduledDate === activeDateStr && l.status === 'taken'
+                l => l.medicationId === med.id && l.scheduledDate === todayStr && l.status === 'taken'
               ).length;
               return (
                 <div key={med.id} className="bg-surface rounded-3xl p-4 ps-5 border border-line border-s-4 border-s-line shadow-[0_2px_6px_rgba(15,23,42,0.06)] flex items-center justify-between gap-3">

@@ -1,42 +1,46 @@
 import React, { useState, useMemo } from 'react';
-import { 
-  Calendar as CalendarIcon, 
-  CalendarCheck2,
-  Pill, 
-  CheckCircle2, 
-  XCircle, 
-  Clock, 
-  Filter, 
-  Download, 
-  TrendingUp, 
-  Award, 
+import {
+  CheckCircle2,
+  XCircle,
+  Download,
+  Award,
   Search,
   Trash2,
   FileSpreadsheet,
   FileText,
+  HeartPulse,
+  Share2,
 } from 'lucide-react';
-import type { Medication, DoseLog, DoseStatus } from '../types/medication';
+import type { Medication, DoseLog, DoseStatus, VitalReading } from '../types/medication';
 import { toLocalDateStr, daysAgoStr } from '../utils/date';
 import { tr, uiLocale, isEnglish } from '../i18n';
-import { printDoctorReport } from '../services/doctorReport';
+import { printDoctorReport, shareDailyFamilySummary } from '../services/doctorReport';
 import { Calendar3D, Capsule3D, Chart3D, Clock3D, Funnel3D } from './Icon3D';
+import { VitalsTrackerSection } from './VitalsTrackerSection';
 
 interface HistoryTrackerProps {
   medications: Medication[];
   doseLogs: DoseLog[];
+  vitals?: VitalReading[];
   onDeleteLog: (logId: string) => void;
+  onAddVital?: (reading: VitalReading) => void;
+  onDeleteVital?: (id: string) => void;
 }
 
 export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
   medications,
   doseLogs,
+  vitals = [],
   onDeleteLog,
+  onAddVital,
+  onDeleteVital,
 }) => {
-  const [viewMode, setViewMode] = useState<'by_date' | 'by_medication' | 'overview'>('by_date');
+  const [viewMode, setViewMode] = useState<'by_date' | 'by_medication' | 'vitals' | 'overview'>('by_date');
   const [selectedDate, setSelectedDate] = useState<string>(toLocalDateStr());
   const [selectedMedId, setSelectedMedId] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | DoseStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [shareFeedback, setShareFeedback] = useState<string | null>(null);
 
   const isSelectedToday = selectedDate === toLocalDateStr();
 
@@ -174,6 +178,19 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
           >
             <Capsule3D className="w-6 h-6" />
             <span>حسب الدواء</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setViewMode('vitals')}
+            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+              viewMode === 'vitals'
+                ? 'bg-white dark:bg-slate-900 text-teal-900 dark:text-teal-300 shadow-xs'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+            }`}
+          >
+            <HeartPulse className="w-4 h-4 text-rose-500" />
+            <span>القياسات الحيوية</span>
           </button>
 
           <button
@@ -456,7 +473,16 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
         </div>
       )}
 
-      {/* Tab 3: OVERVIEW & EXPORT */}
+      {/* Tab 3: VITALS TRACKER */}
+      {viewMode === 'vitals' && onAddVital && onDeleteVital && (
+        <VitalsTrackerSection
+          vitals={vitals}
+          onAddVital={onAddVital}
+          onDeleteVital={onDeleteVital}
+        />
+      )}
+
+      {/* Tab 4: OVERVIEW & EXPORT */}
       {viewMode === 'overview' && (
         <div className="space-y-5">
           {/* Stats Cards */}
@@ -499,22 +525,40 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
             <div className="space-y-1 text-center sm:text-right">
               <h3 className="font-bold text-slate-900 dark:text-white text-base flex items-center justify-center sm:justify-start gap-2">
                 <FileSpreadsheet className="w-5 h-5 text-teal-600 dark:text-teal-400" />
-                <span>تصدير تقرير الجرعات للطبيب المعالج</span>
+                <span>تصدير التقرير للطبيب ومشاركة العائلة</span>
               </h3>
               <p className="text-xs text-slate-600 dark:text-slate-400 max-w-md">
-                تقرير آخر 30 يوماً: نسبة الالتزام لكل دواء والجرعات الفائتة وسجل الجرعات. اطبعه أو احفظه PDF وشاركه مع طبيبك.
+                تقرير آخر 30 يوماً شاملاً الأدوية والقياسات الحيوية للطبيب (PDF)، أو مشاركة ملخص اليوم عبر واتساب للعائلة بضغطة واحدة.
               </p>
+              {shareFeedback && (
+                <p className="text-xs font-bold text-emerald-600 dark:text-emerald-400 pt-1">{shareFeedback}</p>
+              )}
             </div>
 
             <div className="flex flex-col gap-2 shrink-0 w-full sm:w-auto">
               <button
                 type="button"
-                onClick={() => printDoctorReport(medications, doseLogs).catch(() => {})}
-                disabled={medications.length === 0}
+                onClick={() => printDoctorReport(medications, doseLogs, 30, vitals).catch(() => {})}
+                disabled={medications.length === 0 && vitals.length === 0}
                 className="flex items-center justify-center gap-2 px-5 py-3 bg-teal-600 hover:bg-teal-700 text-white font-bold text-xs rounded-2xl shadow-xs transition-all cursor-pointer disabled:opacity-50"
               >
                 <FileText className="w-4 h-4" />
                 <span>تقرير PDF للطبيب</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  shareDailyFamilySummary(medications, doseLogs, vitals)
+                    .then(res => {
+                      setShareFeedback(res === 'copied' ? 'تم نسخ ملخص اليوم بنجاح!' : 'تمت المشاركة بنجاح!');
+                      setTimeout(() => setShareFeedback(null), 3000);
+                    })
+                    .catch(() => {});
+                }}
+                className="flex items-center justify-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-2xl shadow-xs transition-all cursor-pointer"
+              >
+                <Share2 className="w-4 h-4" />
+                <span>مشاركة ملخص اليوم للعائلة</span>
               </button>
               <button
                 type="button"

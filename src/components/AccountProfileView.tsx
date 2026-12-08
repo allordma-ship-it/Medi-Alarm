@@ -23,6 +23,7 @@ import type {
   AlertMethodOption,
   ThemeOption,
   FontSizeOption,
+  VitalReading,
 } from '../types/medication';
 import { soundService } from '../services/sound';
 import { applyTheme, applyFontSize } from '../services/theme';
@@ -40,7 +41,8 @@ interface AccountProfileViewProps {
   userProfile: UserProfile;
   medications: Medication[];
   doseLogs: DoseLog[];
-  onRestoreData: (medications: Medication[], doseLogs: DoseLog[], userProfile?: UserProfile) => void;
+  vitals?: VitalReading[];
+  onRestoreData: (medications: Medication[], doseLogs: DoseLog[], userProfile?: UserProfile, vitals?: VitalReading[]) => void;
   onSaveProfile: (profile: UserProfile) => void;
   onOpenDriveModal: () => void;
   isDriveConnected: boolean;
@@ -81,6 +83,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
   userProfile,
   medications,
   doseLogs,
+  vitals = [],
   onRestoreData,
   onSaveProfile,
   onOpenDriveModal,
@@ -602,7 +605,7 @@ export const AccountProfileView: React.FC<AccountProfileViewProps> = ({
 
           {openSections.backup && (
             <div className="px-5 pb-6 sm:px-7 space-y-4 border-t border-slate-100 dark:border-slate-800 pt-5">
-              <BackupCard medications={medications} doseLogs={doseLogs} userProfile={userProfile} onRestore={onRestoreData} />
+              <BackupCard medications={medications} doseLogs={doseLogs} userProfile={userProfile} vitals={vitals} onRestore={onRestoreData} />
 
               {!Capacitor.isNativePlatform() && (
                 <div className="bg-slate-50 dark:bg-slate-800/50 rounded-2xl p-4 border border-slate-200/80 dark:border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-3">
