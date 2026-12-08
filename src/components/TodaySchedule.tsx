@@ -32,7 +32,7 @@ import type { Medication, DoseLog, UserProfile } from '../types/medication';
 import { soundService } from '../services/sound';
 import { SmartLowStockModal } from './SmartLowStockModal';
 import { AppIcon } from './AppIcon';
-import { AlarmClock3D, Calendar3D, Capsule3D, Clock3D, Gear3D, Hourglass3D, Speaker3D, Warning3D } from './Icon3D';
+import { AlarmClock3D, Calendar3D, Capsule3D, Clock3D, Gear3D, Speaker3D, Warning3D } from './Icon3D';
 import { toLocalDateStr, daysAgoStr, isScheduledOn } from '../utils/date';
 import { uiLocale, isEnglish } from '../i18n';
 
@@ -303,8 +303,8 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
           remainingText = `${remMinutes} دقيقة (${h === 1 ? 'ساعة' : h === 2 ? 'ساعتان' : `${h} ساعات`}${m > 0 ? ` و ${m} دقيقة` : ''})`;
         }
 
-        // Countdown progress window (2 hours / 7200s)
-        const countdownWindow = 7200;
+        // Countdown progress window (1 hour / 3600s)
+        const countdownWindow = 3600;
         const elapsed = countdownWindow - Math.max(0, Math.min(countdownWindow, diffSeconds));
         const progressPercent = Math.max(6, Math.min(100, Math.round((elapsed / countdownWindow) * 100)));
 
@@ -328,26 +328,11 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
 
     rawSlots.sort((a, b) => a.time.localeCompare(b.time));
 
-    // Identify approaching slots:
-    // Any uncompleted upcoming slot with diffSeconds > 0 and diffMinutes <= 120 (within 2 hours)
-    // If none are within 120 min, also mark the earliest pending upcoming slot of today
-    const uncompletedUpcoming = rawSlots.filter(s => !s.log && s.diffSeconds > 0);
-    const hasWithin120 = uncompletedUpcoming.some(s => s.diffMinutes <= 120);
-
-    return rawSlots.map(slot => {
-      let isApproaching = false;
-      if (!slot.log && slot.diffSeconds > 0) {
-        if (slot.diffMinutes <= 120) {
-          isApproaching = true;
-        } else if (!hasWithin120 && uncompletedUpcoming.length > 0 && uncompletedUpcoming[0] === slot) {
-          isApproaching = true;
-        }
-      }
-      return {
-        ...slot,
-        isApproaching,
-      };
-    });
+    // Only show countdown timer for doses due within 1 hour (<= 60 minutes)
+    return rawSlots.map(slot => ({
+      ...slot,
+      isApproaching: !slot.log && slot.diffSeconds > 0 && slot.diffMinutes <= 60,
+    }));
   }, [medications, doseLogs, todayStr, currentTotalSeconds, currentTimeStr]);
 
   // Weekly Adherence calculation
@@ -387,11 +372,6 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
   const pendingSlots = useMemo(() => {
     return allTodaySlots.filter(s => !s.log);
   }, [allTodaySlots]);
-
-  // Approaching slots for countdown spotlight banner
-  const approachingSlots = useMemo(() => {
-    return pendingSlots.filter(s => s.isApproaching && s.timingState === 'upcoming');
-  }, [pendingSlots]);
 
   const allCompletedToday = allTodaySlots.length > 0 && pendingSlots.length === 0;
 
@@ -945,60 +925,6 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
         </div>
       ) : (
         <>
-          {/* Approaching Doses Countdown Spotlight Banner */}
-          {approachingSlots.length > 0 && (
-            <div className="relative overflow-hidden bg-surface rounded-3xl p-4 sm:p-5 ps-5 sm:ps-6 border border-line border-s-4 border-s-teal-600 shadow-[0_2px_6px_rgba(15,23,42,0.06)] space-y-3 animate-in fade-in duration-300">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div className="flex items-center gap-3">
-                  <Hourglass3D className="w-11 h-11 shrink-0" />
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h3 className="text-sm sm:text-base font-black text-slate-900 dark:text-white">
-                        مؤقت العد التنازلي للجرعات المقتربة
-                      </h3>
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-teal-600 text-white">
-                        {approachingSlots.length} {approachingSlots.length === 1 ? 'جرعة قريبة' : 'جرعات قريبة'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 pt-1">
-                {approachingSlots.map(slot => (
-                  <div
-                    key={`spotlight-${slot.medication.id}-${slot.time}`}
-                    className="bg-chip rounded-2xl p-3 border border-line flex items-center justify-between gap-3 shadow-2xs hover:shadow-xs transition-all"
-                  >
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <div className="p-1.5 bg-surface rounded-xl shrink-0">
-                        <RenderMedFormIcon form={slot.medication.form} />
-                      </div>
-                      <div className="min-w-0">
-                        <h4 className="font-bold text-xs sm:text-sm text-slate-900 dark:text-white truncate">
-                          {slot.medication.name}
-                        </h4>
-                        <span className="text-[11px] text-slate-500 dark:text-slate-400 block truncate">
-                          الموعد: {formatDisplayTime(slot.time)}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="text-left shrink-0">
-                      <div className="timer-3d px-2.5 py-1 rounded-xl text-white font-mono font-black text-xs flex items-center gap-1">
-                        <span>⏱️</span>
-                        <span>{slot.timerString}</span>
-                      </div>
-                      <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold block text-center mt-0.5 font-mono">
-                        {slot.diffMinutes} دقيقة
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
           {/* Section Heading: "الجرعات القادمة" */}
           <div className="flex items-center justify-between pt-1">
             <h2 className="text-lg sm:text-xl font-black text-slate-900 dark:text-white tracking-tight">
@@ -1155,7 +1081,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
         <button
           type="button"
           onClick={onAddMedication}
-          className="fixed bottom-24 end-4 z-30 w-13 h-13 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white shadow-xl shadow-teal-600/30 flex items-center justify-center active:scale-95 transition-all cursor-pointer border-2 border-white/20"
+          className="fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom,0px))] end-4 z-30 w-13 h-13 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white shadow-xl shadow-teal-600/30 flex items-center justify-center active:scale-95 transition-all cursor-pointer border-2 border-white/20"
           title="إضافة دواء جديد"
           aria-label="إضافة دواء جديد"
         >

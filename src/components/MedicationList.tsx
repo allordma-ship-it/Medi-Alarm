@@ -223,7 +223,7 @@ export const MedicationList: React.FC<MedicationListProps> = ({
                       <button
                         type="button"
                         onClick={() => onDeleteMedication(med.id)}
-                        className="p-1.5 text-slate-400 hover:text-red-600 dark:hover:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 bg-red-50 dark:bg-red-950/50 text-red-600 dark:text-red-400 border border-red-200/80 dark:border-red-900/60 hover:bg-red-600 hover:text-white dark:hover:bg-red-600 dark:hover:text-white rounded-lg transition-colors cursor-pointer"
                         title="حذف الدواء"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
