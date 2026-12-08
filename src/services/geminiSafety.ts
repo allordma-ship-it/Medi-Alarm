@@ -59,49 +59,116 @@ export async function setDeviceGeminiKey(key: string): Promise<void> {
   }
 }
 
-const DEVICE_MODELS = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash'];
+const PREFERRED_DEVICE_MODELS = [
+  'gemini-2.5-flash',
+  'gemini-2.5-flash-lite',
+  'gemini-2.0-flash',
+  'gemini-flash-latest',
+];
 
-/** Calls Gemini straight from the phone with the user's own key (with automatic model fallback). */
-async function analyzeOnDevice(medications: Medication[], apiKey: string): Promise<unknown> {
-  let lastStatus = 0;
-  let lastErrorMsg = '';
-  for (const model of DEVICE_MODELS) {
-    let res: Response;
-    try {
-      res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-          body: JSON.stringify({
-            contents: [{ role: 'user', parts: [{ text: buildSafetyPrompt(medications, getLanguage()) }] }],
-            generationConfig: { responseMimeType: 'application/json' },
-          }),
-        }
-      );
-    } catch {
-      throw new Error(tr('تعذر الاتصال بالإنترنت. تحقق من الشبكة وحاول مجدداً.'));
-    }
-    lastStatus = res.status;
-    if (res.ok) {
-      const data = await res.json().catch(() => ({}));
-      const rawText =
-        data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('') || '{}';
-      const cleaned = rawText.trim().replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
-      const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
-      return JSON.parse(jsonMatch ? jsonMatch[0] : cleaned);
-    }
-    const errBody = await res.json().catch(() => ({}));
-    lastErrorMsg = errBody?.error?.message || '';
-    // Only stop trying fallback models if the API key itself is rejected
-    if (res.status === 401 || res.status === 403 || (res.status === 400 && /api.?key/i.test(lastErrorMsg))) {
-      break;
-    }
+/** Fetches live generateContent-capable Gemini models for this API key (prefers Flash models). */
+async function discoverGeminiModels(apiKey: string): Promise<string[]> {
+  try {
+    const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+      headers: { 'x-goog-api-key': apiKey },
+    });
+    if (!res.ok) return [];
+    const data = await res.json().catch(() => ({}));
+    const models: Array<{ name?: string; supportedGenerationMethods?: string[] }> = Array.isArray(data?.models)
+      ? data.models
+      : [];
+    const usable = models
+      .filter(
+        m =>
+          typeof m.name === 'string' &&
+          m.name.includes('gemini') &&
+          !m.name.includes('embedding') &&
+          !m.name.includes('tts') &&
+          !m.name.includes('image') &&
+          !m.name.includes('veo') &&
+          Array.isArray(m.supportedGenerationMethods) &&
+          m.supportedGenerationMethods.includes('generateContent')
+      )
+      .map(m => m.name!.replace(/^models\//, ''));
+    // Prefer flash models first, newest versions first
+    usable.sort((a, b) => {
+      const aFlash = a.includes('flash') ? 1 : 0;
+      const bFlash = b.includes('flash') ? 1 : 0;
+      if (aFlash !== bFlash) return bFlash - aFlash;
+      return b.localeCompare(a);
+    });
+    return usable;
+  } catch {
+    return [];
   }
-  if (lastStatus === 401 || lastStatus === 403 || (lastStatus === 400 && /api.?key/i.test(lastErrorMsg))) {
+}
+
+/** Calls Gemini straight from the phone with the user's own key (with automatic live model discovery). */
+async function analyzeOnDevice(medications: Medication[], apiKey: string): Promise<unknown> {
+  const promptText = buildSafetyPrompt(medications, getLanguage());
+  const tried = new Set<string>();
+  let authFailed = false;
+  let rateLimited = false;
+  let lastErrorMsg = '';
+
+  const tryModels = async (modelList: string[]): Promise<unknown | null> => {
+    for (const model of modelList) {
+      if (tried.has(model)) continue;
+      tried.add(model);
+      let res: Response;
+      try {
+        res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+            body: JSON.stringify({
+              contents: [{ role: 'user', parts: [{ text: promptText }] }],
+              generationConfig: { responseMimeType: 'application/json' },
+            }),
+          }
+        );
+      } catch {
+        throw new Error(tr('تعذر الاتصال بالإنترنت. تحقق من الشبكة وحاول مجدداً.'));
+      }
+      if (res.ok) {
+        const data = await res.json().catch(() => ({}));
+        const rawText =
+          data?.candidates?.[0]?.content?.parts?.map((p: { text?: string }) => p.text || '').join('') || '{}';
+        const cleaned = rawText.trim().replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+        const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
+        return JSON.parse(jsonMatch ? jsonMatch[0] : cleaned);
+      }
+      const errBody = await res.json().catch(() => ({}));
+      const msg = errBody?.error?.message || '';
+      if (res.status === 401 || res.status === 403 || (res.status === 400 && /api.?key/i.test(msg))) {
+        authFailed = true;
+        lastErrorMsg = msg;
+        return null;
+      }
+      if (res.status === 429) {
+        rateLimited = true;
+      } else if (res.status !== 404 && msg) {
+        lastErrorMsg = msg;
+      }
+    }
+    return null;
+  };
+
+  const firstAttempt = await tryModels(PREFERRED_DEVICE_MODELS);
+  if (firstAttempt) return firstAttempt;
+
+  // If static names were retired or rate-limited, auto-discover live models available to this key
+  if (!authFailed) {
+    const discovered = await discoverGeminiModels(apiKey);
+    const secondAttempt = await tryModels(discovered.slice(0, 6));
+    if (secondAttempt) return secondAttempt;
+  }
+
+  if (authFailed) {
     throw new Error(tr('مفتاح Gemini غير صالح. تحقق منه في الإعدادات.'));
   }
-  if (lastStatus === 429) {
+  if (rateLimited) {
     throw new Error(tr('تم تجاوز الحد المجاني المؤقت لطلبات Gemini. انتظر دقيقة ثم حاول مجدداً.'));
   }
   throw new Error(tr('تعذر تشغيل الفحص الذكي حالياً.') + (lastErrorMsg ? ` (${lastErrorMsg})` : ''));
