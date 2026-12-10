@@ -16,6 +16,7 @@ import {
   Copy,
   ShoppingBag,
   Plus,
+  HeartPulse,
   Timer,
   Bell,
   Settings
@@ -44,6 +45,7 @@ interface TodayScheduleProps {
   onSkipDose: (medicationId: string, scheduledTime: string, reason: string) => void;
   onGoToMedications: () => void;
   onAddMedication?: () => void;
+  onOpenVitals?: () => void;
   onRefillStock?: (medId: string, amount: number) => void;
   userProfile: UserProfile;
   soundEnabled: boolean;
@@ -139,6 +141,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
   onSkipDose,
   onGoToMedications,
   onAddMedication,
+  onOpenVitals,
   onRefillStock,
   userProfile,
   soundEnabled,
@@ -154,6 +157,7 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
   const [skipReason, setSkipReason] = useState('أمر الطبيب / استشارة صيدلي');
   const [copiedMedId, setCopiedMedId] = useState<string | null>(null);
   const [selectedLowStockMed, setSelectedLowStockMed] = useState<Medication | null>(null);
+  const [isFabMenuOpen, setIsFabMenuOpen] = useState(false);
 
   // Smart Low-Stock Detection: Alert when less than 3 doses remain in stock (< 3 جرعات)
   const lowStockMeds = useMemo(() => {
@@ -1076,17 +1080,78 @@ export const TodaySchedule: React.FC<TodayScheduleProps> = ({
       )}
       </div>
 
-      {/* Floating Quick-Add Medication Button (FAB) */}
-      {onAddMedication && (
-        <button
-          type="button"
-          onClick={onAddMedication}
-          className="fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom,0px))] end-4 z-30 w-13 h-13 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white shadow-xl shadow-teal-600/30 flex items-center justify-center active:scale-95 transition-all cursor-pointer border-2 border-white/20"
-          title="إضافة دواء جديد"
-          aria-label="إضافة دواء جديد"
-        >
-          <Plus className="w-6 h-6 stroke-[2.75]" />
-        </button>
+      {/* Floating Quick-Add Speed-Dial (Add Medication / Add Vitals) */}
+      {(onAddMedication || onOpenVitals) && (
+        <>
+          {isFabMenuOpen && (
+            <div
+              onClick={() => setIsFabMenuOpen(false)}
+              className="fixed inset-0 z-20 bg-slate-950/30 backdrop-blur-[1px] animate-in fade-in duration-150"
+              aria-hidden="true"
+            />
+          )}
+
+          <div className="fixed bottom-[calc(6.5rem+env(safe-area-inset-bottom,0px))] end-4 z-30 flex flex-col items-end gap-2.5">
+            {isFabMenuOpen && (
+              <div className="flex flex-col items-end gap-2 mb-1 animate-in fade-in slide-in-from-bottom-3 duration-150">
+                {onOpenVitals && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsFabMenuOpen(false);
+                      onOpenVitals();
+                    }}
+                    className="flex items-center gap-2.5 ps-4 pe-3 py-2.5 rounded-2xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 shadow-xl hover:bg-rose-50 dark:hover:bg-rose-950/40 active:scale-95 transition-all cursor-pointer"
+                  >
+                    <span className="text-xs sm:text-sm font-black whitespace-nowrap">إضافة قياسات حيوية</span>
+                    <span className="w-9 h-9 rounded-xl bg-rose-500 text-white flex items-center justify-center shrink-0 shadow-sm">
+                      <HeartPulse className="w-4 h-4" />
+                    </span>
+                  </button>
+                )}
+
+                {onAddMedication && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsFabMenuOpen(false);
+                      onAddMedication();
+                    }}
+                    className="flex items-center gap-2.5 ps-4 pe-3 py-2.5 rounded-2xl bg-white dark:bg-slate-900 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 shadow-xl hover:bg-teal-50 dark:hover:bg-teal-950/40 active:scale-95 transition-all cursor-pointer"
+                  >
+                    <span className="text-xs sm:text-sm font-black whitespace-nowrap">إضافة دواء جديد</span>
+                    <span className="w-9 h-9 rounded-xl bg-teal-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                      <Capsule3D className="w-5 h-5" />
+                    </span>
+                  </button>
+                )}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                if (onAddMedication && onOpenVitals) {
+                  setIsFabMenuOpen(prev => !prev);
+                } else if (onAddMedication) {
+                  onAddMedication();
+                } else if (onOpenVitals) {
+                  onOpenVitals();
+                }
+              }}
+              className={`w-13 h-13 rounded-2xl text-white shadow-xl flex items-center justify-center active:scale-95 transition-all cursor-pointer border-2 border-white/20 ${
+                isFabMenuOpen
+                  ? 'bg-slate-800 hover:bg-slate-900 shadow-slate-900/30'
+                  : 'bg-teal-600 hover:bg-teal-700 shadow-teal-600/30'
+              }`}
+              title={isFabMenuOpen ? 'إغلاق القائمة' : 'إضافة دواء أو قياس حيوي'}
+              aria-label={isFabMenuOpen ? 'إغلاق القائمة' : 'إضافة دواء أو قياس حيوي'}
+              aria-expanded={isFabMenuOpen}
+            >
+              <Plus className={`w-6 h-6 stroke-[2.75] transition-transform duration-200 ${isFabMenuOpen ? 'rotate-45' : ''}`} />
+            </button>
+          </div>
+        </>
       )}
 
       {/* Skip Dose Modal */}

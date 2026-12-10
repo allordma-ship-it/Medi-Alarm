@@ -367,7 +367,7 @@ export const VitalsTrackerSection: React.FC<VitalsTrackerSectionProps> = ({
                   <button
                     type="button"
                     onClick={() => onDeleteVital(v.id)}
-                    className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer shrink-0"
+                    className="p-1.5 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white rounded-lg shadow-xs transition-colors cursor-pointer shrink-0"
                     title="حذف هذا القياس"
                   >
                     <Trash2 className="w-3.5 h-3.5" />

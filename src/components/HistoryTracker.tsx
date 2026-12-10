@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   CheckCircle2,
   XCircle,
@@ -18,10 +18,13 @@ import { printDoctorReport, shareDailyFamilySummary } from '../services/doctorRe
 import { Calendar3D, Capsule3D, Chart3D, Clock3D, Funnel3D } from './Icon3D';
 import { VitalsTrackerSection } from './VitalsTrackerSection';
 
+export type HistoryMainSection = 'logs' | 'vitals' | 'overview';
+
 interface HistoryTrackerProps {
   medications: Medication[];
   doseLogs: DoseLog[];
   vitals?: VitalReading[];
+  initialSection?: HistoryMainSection;
   onDeleteLog: (logId: string) => void;
   onAddVital?: (reading: VitalReading) => void;
   onDeleteVital?: (id: string) => void;
@@ -31,16 +34,22 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
   medications,
   doseLogs,
   vitals = [],
+  initialSection = 'logs',
   onDeleteLog,
   onAddVital,
   onDeleteVital,
 }) => {
-  const [viewMode, setViewMode] = useState<'by_date' | 'by_medication' | 'vitals' | 'overview'>('by_date');
+  const [mainSection, setMainSection] = useState<HistoryMainSection>(initialSection);
+  const [logGroupBy, setLogGroupBy] = useState<'by_date' | 'by_medication'>('by_date');
   const [selectedDate, setSelectedDate] = useState<string>(toLocalDateStr());
   const [selectedMedId, setSelectedMedId] = useState<string>('all');
   const [statusFilter, setStatusFilter] = useState<'all' | DoseStatus>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [shareFeedback, setShareFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMainSection(initialSection);
+  }, [initialSection]);
 
   const isSelectedToday = selectedDate === toLocalDateStr();
 
@@ -152,40 +161,27 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
           </p>
         </div>
 
-        {/* View Mode Tabs */}
-        <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl shrink-0 transition-colors">
+        {/* Main Section Switcher (3 distinct sections) */}
+        <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl shrink-0 transition-colors overflow-x-auto">
           <button
             type="button"
-            onClick={() => setViewMode('by_date')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              viewMode === 'by_date'
+            onClick={() => setMainSection('logs')}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+              mainSection === 'logs'
                 ? 'bg-white dark:bg-slate-900 text-teal-900 dark:text-teal-300 shadow-xs'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Calendar3D className="w-6 h-6" />
-            <span>حسب التاريخ</span>
+            <Clock3D className="w-5 h-5" />
+            <span>سجل الجرعات</span>
           </button>
 
           <button
             type="button"
-            onClick={() => setViewMode('by_medication')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              viewMode === 'by_medication'
-                ? 'bg-white dark:bg-slate-900 text-teal-900 dark:text-teal-300 shadow-xs'
-                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Capsule3D className="w-6 h-6" />
-            <span>حسب الدواء</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setViewMode('vitals')}
-            className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              viewMode === 'vitals'
-                ? 'bg-white dark:bg-slate-900 text-teal-900 dark:text-teal-300 shadow-xs'
+            onClick={() => setMainSection('vitals')}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+              mainSection === 'vitals'
+                ? 'bg-white dark:bg-slate-900 text-rose-700 dark:text-rose-300 shadow-xs'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
@@ -195,21 +191,54 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
 
           <button
             type="button"
-            onClick={() => setViewMode('overview')}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-              viewMode === 'overview'
+            onClick={() => setMainSection('overview')}
+            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+              mainSection === 'overview'
                 ? 'bg-white dark:bg-slate-900 text-teal-900 dark:text-teal-300 shadow-xs'
                 : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
             }`}
           >
-            <Chart3D className="w-6 h-6" />
+            <Chart3D className="w-5 h-5" />
             <span>الإحصائيات والتقرير</span>
           </button>
         </div>
       </div>
 
-      {/* Tab 1: BY DATE */}
-      {viewMode === 'by_date' && (
+      {/* Sub-toggle for Dose Logs ONLY: Group by Date vs Group by Medication */}
+      {mainSection === 'logs' && (
+        <div className="flex items-center justify-between gap-3 flex-wrap bg-white dark:bg-slate-900 rounded-2xl px-4 py-2.5 border border-slate-200/80 dark:border-slate-800 shadow-xs">
+          <span className="text-xs font-bold text-slate-600 dark:text-slate-400">ترتيب السجل:</span>
+          <div className="flex items-center gap-1.5 p-1 bg-slate-100 dark:bg-slate-800 rounded-xl">
+            <button
+              type="button"
+              onClick={() => setLogGroupBy('by_date')}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                logGroupBy === 'by_date'
+                  ? 'bg-teal-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Calendar3D className="w-4 h-4" />
+              <span>حسب التاريخ</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setLogGroupBy('by_medication')}
+              className={`flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+                logGroupBy === 'by_medication'
+                  ? 'bg-teal-600 text-white shadow-xs'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+              }`}
+            >
+              <Capsule3D className="w-4 h-4" />
+              <span>حسب الدواء</span>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Logs View: BY DATE */}
+      {mainSection === 'logs' && logGroupBy === 'by_date' && (
         <div className="space-y-4">
           {/* Simplified Date Header: Date Picker + Today Icon Button + Status Filter */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-4 sm:p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs transition-colors">
@@ -351,7 +380,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
                       <button
                         type="button"
                         onClick={() => onDeleteLog(log.id)}
-                        className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white rounded-lg shadow-xs transition-colors cursor-pointer"
                         title="حذف هذا السطر"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -365,8 +394,8 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
         </div>
       )}
 
-      {/* Tab 2: BY MEDICATION */}
-      {viewMode === 'by_medication' && (
+      {/* Logs View: BY MEDICATION */}
+      {mainSection === 'logs' && logGroupBy === 'by_medication' && (
         <div className="space-y-4">
           {/* Medication Selector Bar */}
           <div className="bg-white dark:bg-slate-900 rounded-3xl p-5 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3 transition-colors">
@@ -459,7 +488,7 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
                       <button
                         type="button"
                         onClick={() => onDeleteLog(log.id)}
-                        className="p-1.5 text-slate-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 rounded-lg transition-colors cursor-pointer"
+                        className="p-1.5 bg-red-600 hover:bg-red-700 active:bg-red-800 text-white rounded-lg shadow-xs transition-colors cursor-pointer"
                         title="حذف هذا السجل"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -473,8 +502,8 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
         </div>
       )}
 
-      {/* Tab 3: VITALS TRACKER */}
-      {viewMode === 'vitals' && onAddVital && onDeleteVital && (
+      {/* Section 2: VITALS TRACKER */}
+      {mainSection === 'vitals' && onAddVital && onDeleteVital && (
         <VitalsTrackerSection
           vitals={vitals}
           onAddVital={onAddVital}
@@ -482,8 +511,8 @@ export const HistoryTracker: React.FC<HistoryTrackerProps> = ({
         />
       )}
 
-      {/* Tab 4: OVERVIEW & EXPORT */}
-      {viewMode === 'overview' && (
+      {/* Section 3: OVERVIEW & EXPORT */}
+      {mainSection === 'overview' && (
         <div className="space-y-5">
           {/* Stats Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">

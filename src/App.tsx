@@ -49,6 +49,7 @@ export default function App() {
   const [vitals, setVitals] = useState<VitalReading[]>([]);
   const [userProfile, setUserProfile] = useState<UserProfile>(getStoredUserProfile());
   const [activeTab, setActiveTab] = useState<MainTab>('today');
+  const [historyInitialSection, setHistoryInitialSection] = useState<'logs' | 'vitals' | 'overview'>('logs');
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [isDriveConnected, setIsDriveConnected] = useState(false);
 
@@ -818,6 +819,10 @@ export default function App() {
                 onSkipDose={handleSkipDose}
                 onGoToMedications={() => setActiveTab('medications')}
                 onAddMedication={handleOpenAddMedication}
+                onOpenVitals={() => {
+                  setHistoryInitialSection('vitals');
+                  setActiveTab('history');
+                }}
                 onRefillStock={handleRefillStock}
                 userProfile={userProfile}
                 soundEnabled={soundEnabled}
@@ -834,6 +839,7 @@ export default function App() {
                 medications={medications}
                 doseLogs={doseLogs}
                 vitals={vitals}
+                initialSection={historyInitialSection}
                 onDeleteLog={handleDeleteLog}
                 onAddVital={handleAddVital}
                 onDeleteVital={handleDeleteVital}
@@ -878,6 +884,7 @@ export default function App() {
         activeTab={activeTab}
         onChangeTab={tab => {
           setIsMedicationPageOpen(false);
+          if (tab === 'history') setHistoryInitialSection('logs');
           setActiveTab(tab);
         }}
         pendingDosesCount={pendingDosesCount}
