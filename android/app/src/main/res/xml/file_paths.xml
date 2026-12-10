@@ -2,4 +2,5 @@
 <!-- Only the app cache is shared (backup file before the share sheet); no external storage. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="shared_cache" path="." />
+    <external-files-path name="camera_pictures" path="Pictures" />
 </paths>
